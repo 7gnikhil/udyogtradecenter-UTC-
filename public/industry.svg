@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 430">
+<defs>
+<pattern id="grid" width="38" height="38" patternUnits="userSpaceOnUse"><path d="M0 38V0H38" fill="none" stroke="#b9d4ed" opacity=".14"/></pattern>
+<pattern id="glass" width="16" height="21" patternUnits="userSpaceOnUse"><rect width="12" height="15" fill="#6185a2"/></pattern>
+<pattern id="metal" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="2" height="7" fill="#547493"/></pattern>
+<linearGradient id="sun" x2="0" y2="1"><stop stop-color="#ff782f"/><stop offset="1" stop-color="#ffbb77"/></linearGradient>
+<linearGradient id="fade"><stop stop-color="#0e213d"/><stop offset=".46" stop-color="#0e213d" stop-opacity="0"/></linearGradient>
+<g id="tower"><path d="M0 300 7 0H23L30 300" fill="#436684" stroke="#7c9bb6"/><path d="M9 1H21L24 260H4" fill="url(#metal)"/><path d="M7 6H23M6 28H24M5 50H25" stroke="#fd8752" stroke-width="8"/></g>
+<g id="shed"><path d="M0 80 120 0V180H0Z" fill="#254562" stroke="#8aa2b7"/><path d="M5 79 114 8V79" fill="url(#glass)"/><rect y="84" width="120" height="110" fill="url(#metal)"/><path d="M0 82H120" stroke="#ff9256" stroke-width="4"/></g>
+</defs>
+<path fill="url(#grid)" d="M0 0H760V430H0z"/>
+<circle cx="498" cy="236" r="163" fill="url(#sun)"/>
+<circle cx="498" cy="236" r="179" fill="none" stroke="#f99965" stroke-dasharray="3 6" opacity=".55"/>
+<path fill="#31526f" d="M0 430V350H160V278H210V251H266V300H325V212H361V292H413V232H480V290H540V167H603V272H660V204H760V430"/>
+<g fill="none" stroke="#122d48" stroke-width="3"><path d="M438 320V45H463V320M438 45 463 83 438 115 463 148 438 180 463 212 438 244 463 276M286 135H718V113H286ZM299 113 450 45 694 113M450 45 381 113M450 45 553 113"/><path d="M290 135l20-22 20 22 20-22 20 22 20-22 20 22 20-22 20 22 20-22 20 22 20-22 20 22 20-22 20 22 20-22 20 22 20-22 20 22 20-22 20 22 20-22" stroke-width="2"/><path d="M595 135V213L561 237H639L601 213V135" stroke-width="2"/><path fill="#152c46" d="M556 237H644V273H556ZM286 135H342V162H286ZM462 135H496V167H462Z"/></g>
+<use href="#tower" x="225" y="138"/><use href="#tower" x="273" y="185"/>
+<g fill="#193651" stroke="#7c9bb6"><path d="M95 430V290H260V430"/><path d="M120 290V253H221V290"/><path d="M650 430V246L697 222H760V430Z"/><path d="M697 222V430"/></g>
+<path fill="url(#glass)" d="M705 250H760V400H705ZM110 315H220V390H110Z"/>
+<use href="#shed" x="182" y="267"/><use href="#shed" x="302" y="267"/><use href="#shed" x="422" y="267"/><use href="#shed" x="542" y="267"/>
+<path d="M0 430V389H315V350H467V389H530V350H631V389H687V314H760V430" fill="#102842" stroke="#7292ad"/>
+<path d="M320 361H459M541 361H620M697 323H760" stroke="#f6985e" stroke-width="5" stroke-dasharray="18 5"/>
+<path fill="url(#fade)" d="M0 0H760V430H0z"/></svg>

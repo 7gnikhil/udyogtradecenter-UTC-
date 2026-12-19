@@ -1,0 +1,60 @@
+create table companies(company_id uuid primary key default gen_random_uuid(), name text not null, slug text unique not null check(slug ~ '^[a-z0-9-]+$'));
+create table members(company_id uuid references companies, email text check(email=lower(email)), role text not null check(role in ('Head','Editor','Employee','Accountant','Viewer')), primary key(company_id,email));
+create table entries(id uuid primary key default gen_random_uuid(), company_id uuid not null references companies, kind text not null, data jsonb not null, created_at timestamptz default now() not null);
+create index on entries(company_id,kind);
+create unique index single_profile on entries(company_id) where kind='Profile';
+create unique index daily on entries(company_id,(data->>'Employee'),(data->>'Date')) where kind='Attendance';
+create unique index invoice_number on entries(company_id,(data->>'Number')) where kind='Invoices';
+create table audit(company_id uuid not null references companies, actor uuid, action text, target text, created_at timestamptz default now());
+alter table companies enable row level security;
+alter table members enable row level security;
+alter table entries enable row level security;
+alter table audit enable row level security;
+create function platform() returns boolean language sql stable as $$select coalesce(auth.jwt()->'app_metadata'->>'platform'='admin',false)$$;
+create function identity_email() returns text language sql security definer stable set search_path='' as $$select lower(email) from auth.users where id=auth.uid() and email_confirmed_at is not null$$;
+create function access_role(c uuid) returns text language sql stable security definer set search_path='' as $$select case when public.platform() then 'Head' else (select role from public.members where company_id=c and email=public.identity_email()) end$$;
+create function content(k text) returns boolean language sql immutable as $$select k in ('Profile','Portfolio','Services','Gallery','News','Jobs')$$;
+create function manage(c uuid,k text) returns boolean language sql stable as $$select access_role(c)='Head' or (access_role(c)='Accountant' and k in ('Customers','Invoices','Quotations','Payments','Expenses','GST filings')) or (access_role(c)='Editor' and (content(k) or k in ('Enquiries','Applications','Attendance','Expenses')))$$;
+create policy directory on companies for select using(access_role(company_id) is not null);
+create policy provision on companies for insert with check(platform());
+create policy team on members for select using(access_role(company_id)='Head' or email=identity_email());
+create policy invite on members for insert with check(platform() or (access_role(company_id)='Head' and role!='Head'));
+create policy revoke_member on members for delete using(platform() or (access_role(company_id)='Head' and role!='Head'));
+create policy private_data on entries for all using(manage(company_id,kind)) with check(manage(company_id,kind));
+create policy personal on entries for select using(access_role(company_id)='Employee' and kind='Attendance' and lower(data->>'Employee')=identity_email());
+create policy history on audit for select using(access_role(company_id)='Head');
+create function record_event() returns trigger language plpgsql security definer set search_path='' as $$
+declare r jsonb:=case when tg_op='DELETE' then to_jsonb(old) else to_jsonb(new) end;
+begin
+if tg_op='UPDATE' then if (old.company_id<>new.company_id or old.kind<>new.kind or old.id<>new.id) then raise exception 'Immutable scope'; end if; end if;
+insert into public.audit(company_id,actor,action,target) values ((r->>'company_id')::uuid,auth.uid(),tg_op||' '||coalesce(r->>'kind',tg_table_name),coalesce(r->>'id',r->>'email',r->>'name'));
+return null;end$$;
+create trigger track after insert or update or delete on entries for each row execute function record_event();
+create trigger track after insert or delete on members for each row execute function record_event();
+create trigger track after insert on companies for each row execute function record_event();
+grant select,insert on companies to authenticated;
+grant select,insert,delete on members to authenticated;
+grant select,insert,update,delete on entries to authenticated;
+grant select on audit to authenticated;
+grant all on companies,entries,members to service_role;
+insert into storage.buckets(id,name,public) values('private','private',false);
+create policy documents on storage.objects for select using(bucket_id='private' and manage(split_part(name,'/',1)::uuid,split_part(name,'/',2)));
+create policy uploads on storage.objects for insert with check(bucket_id='private' and manage(split_part(name,'/',1)::uuid,split_part(name,'/',2)));
+alter table companies add column joined timestamptz default now(), add column approved boolean default false, add column gst_checked text, add column udyam_checked text, add column featured boolean default false;
+create policy review on companies for update using(platform()) with check(platform());
+grant update on companies to authenticated;
+create function register_company(title text, handle text) returns uuid language plpgsql security definer set search_path='' as $$
+declare cid uuid; owner_email text:=public.identity_email();
+begin
+if owner_email is null or length(trim(title)) not between 2 and 120 then raise exception 'Confirm your email and company details'; end if;
+insert into public.companies(name,slug) values(trim(title),handle) returning company_id into cid;
+insert into public.members(company_id,email,role) values(cid,owner_email,'Head');
+return cid;
+end$$;
+revoke all on function register_company(text,text) from public;
+grant execute on function register_company(text,text) to authenticated;
+create function audit_review() returns trigger language plpgsql security definer set search_path='' as $$
+begin insert into public.audit(company_id,actor,action,target) values(new.company_id,auth.uid(),'Review listing',to_jsonb(new)::text);return null;end$$;
+create trigger check_review after update on companies for each row execute function audit_review();
+create policy ca_read on entries for select using(access_role(company_id)='Viewer' and kind in ('Customers','Invoices','Quotations','Payments','Expenses','GST filings'));
+create policy ca_receipts on storage.objects for select using(bucket_id='private' and split_part(name,'/',2)='Expenses' and access_role(split_part(name,'/',1)::uuid)='Viewer');

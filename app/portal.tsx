@@ -1,0 +1,1482 @@
+"use client";
+import { useEffect, useState } from "react";
+import { createClient } from "@supabase/supabase-js";
+import {
+  LayoutDashboard,
+  ChartNoAxesCombined,
+  Building2,
+  Boxes,
+  BriefcaseBusiness,
+  Images,
+  Newspaper,
+  Contact,
+  Inbox,
+  FileUser,
+  Users,
+  CalendarCheck,
+  ShoppingBag,
+  Wallet,
+  Landmark,
+  Settings,
+  PanelLeft,
+  Search,
+  Bell,
+  ChevronDown,
+  ChevronsUpDown,
+  Plus,
+  CalendarDays,
+  ArrowUpRight,
+  X,
+  Download,
+  Globe,
+  History,
+  LogOut,
+  Menu,
+  FileText,
+  ArrowRight,
+} from "lucide-react";
+import {
+  Row,
+  fields,
+  categories,
+  blank,
+  month,
+  day,
+  money,
+  tax,
+  total,
+  statuses,
+  web,
+} from "../model";
+import { Dashboard } from "./dashboard";
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const db = url
+  ? createClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!)
+  : null;
+const groups = [
+  ["", "Dashboard", "Analytics"],
+  ["Company", "Employees", "Attendance", "Sales", "Expenses", "GST filings"],
+  [
+    "Website",
+    "Profile",
+    "Portfolio",
+    "Services",
+    "Gallery",
+    "News",
+    "Jobs",
+    "Enquiries",
+    "Applications",
+  ],
+  ["Administration", "Team", "Audit log", "Companies"],
+];
+const icons = [
+  LayoutDashboard,
+  ChartNoAxesCombined,
+  Users,
+  CalendarCheck,
+  ShoppingBag,
+  Wallet,
+  Landmark,
+  Building2,
+  Boxes,
+  BriefcaseBusiness,
+  Images,
+  Newspaper,
+  Contact,
+  Inbox,
+  FileUser,
+  Settings,
+  History,
+  Building2,
+];
+const sales = ["Invoices", "Customers", "Quotations", "Payments"];
+const empty = {
+  id: "",
+  kind: "",
+  company_id: "",
+  created_at: "",
+  data: {} as Row["data"],
+};
+const download = (blob: Blob, name: string) => {
+  let a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+};
+async function api(f: FormData) {
+  const res = await fetch("/api/action", {
+    method: "POST",
+    body: f,
+    headers: {
+      Authorization:
+        "Bearer " + (await db?.auth.getSession())?.data.session?.access_token,
+    },
+  });
+  const result = await res.json();
+  if (result.error) throw Error(result.error);
+  return result;
+}
+function local(key: string, fallback: any) {
+  return JSON.parse(localStorage.getItem(key) || "null") ?? fallback;
+}
+export default function Home() {
+  const [companies, C] = useState<(typeof blank)[]>([]),
+    [c, choose] = useState(blank),
+    [rows, R] = useState<Row[]>([]),
+    [page, P] = useState("Dashboard"),
+    [q, Q] = useState(""),
+    [period, M] = useState(month()),
+    [modal, B] = useState(""),
+    [item, I] = useState(empty),
+    [msg, S] = useState(""),
+    [open, O] = useState(false),
+    [ready, A] = useState(false),
+    [site, W] = useState(false),
+    [user, U] = useState(""),
+    [role, L] = useState("Head"),
+    [admin, H] = useState(!db),
+    [preview, V] = useState(false),
+    [busy, Z] = useState(false);
+  const id = c.company_id,
+    kind = item.kind,
+    d = item.data;
+  const list = (k: string) => rows.filter((r) => r.kind === k);
+  const profile = list("Profile")[0]?.data;
+  const name = profile?.Name || c.name;
+  const can = (k: string) =>
+    role === "Head"
+      ? k !== "Companies" || admin
+      : role === "Editor"
+        ? [
+            ...web,
+            "Applications",
+            "Enquiries",
+            "Attendance",
+            "Expenses",
+          ].includes(k)
+        : ["Viewer", "Accountant"].includes(role)
+          ? [...sales, "Sales", "GST filings", "Expenses"].includes(k)
+          : k === "Attendance";
+  function go(k: string) {
+    P(k === "Sales" ? "Invoices" : k);
+    Q("");
+    B("");
+    O(false);
+    window.scrollTo(0, 0);
+  }
+  function edit(r: Row) {
+    if (["Viewer", "Employee"].includes(role)) return;
+    I(r);
+    B("edit");
+    V(false);
+  }
+  function add(k: string, data: Row["data"] = {}) {
+    if (k === "Profile" && profile) return edit(list(k)[0]);
+    edit({
+      ...empty,
+      kind: k,
+      company_id: id,
+      data: {
+        ...Object.fromEntries(
+          fields[k]
+            .split(" ")
+            .map((key) => [
+              key,
+              options(k, key)?.[0] ||
+                (["Date", "Joining", "Due"].includes(key)
+                  ? day()
+                  : key === "GST"
+                    ? "18"
+                    : key === "Period"
+                      ? period
+                      : ""),
+            ]),
+        ),
+        ...data,
+      },
+    });
+  }
+  function options(k: string, key: string) {
+    if (k === "Profile" && key === "Category") return categories;
+    if (key === "Status")
+      return web.includes(k)
+        ? ["Draft", "Published"]
+        : k === "Enquiries"
+          ? statuses
+          : k === "Attendance"
+            ? ["Present", "Absent", "Leave", "Half-day"]
+            : k === "Applications"
+              ? ["New", "Shortlisted", "Hired", "Rejected"]
+              : ["Pending", "Filed"];
+    if (key === "Role" && k === "Team")
+      return admin
+        ? ["Head", "Editor", "Employee", "Accountant", "Viewer"]
+        : ["Editor", "Employee", "Accountant", "Viewer"];
+    if (key === "Supply") return ["Local", "Interstate"];
+    if (key === "Credit") return ["No", "Yes"];
+    if (key === "Invoice")
+      return ["", ...list("Invoices").map((r) => r.data.Number)];
+    if (key === "Customer")
+      return ["", ...list("Customers").map((r) => r.data.Name)];
+    if (key === "Employee" && role === "Head")
+      return ["", ...list("Employees").map((r) => r.data.Email)];
+    if (key === "Return") return ["GSTR-1", "GSTR-3B"];
+  }
+  const fail = (e: any) => {
+    S(e.message || String(e));
+    A(true);
+  };
+  async function load(target?: typeof c) {
+    const slug = new URLSearchParams(location.search).get("site");
+    W(!!slug);
+    if (!db) {
+      const cs = local("companies", []),
+        co =
+          target ||
+          cs.find((x: typeof c) => x.slug === slug) ||
+          cs.find((x: typeof c) => x.company_id === localStorage.active) ||
+          cs[0] ||
+          blank;
+      if (slug && co.slug !== slug) throw Error("Company unavailable");
+      choose(co);
+      C(cs);
+      R(local(co.company_id, []));
+      U("Owner");
+      A(true);
+      return;
+    }
+    if (slug) {
+      let f = new FormData();
+      f.set("slug", slug);
+      f.set("kind", "site");
+      let res = await api(f);
+      R(res.data);
+      choose(res.c);
+      A(true);
+      return;
+    }
+    const {
+      data: { user },
+    } = await db.auth.getUser();
+    if (!user) {
+      A(true);
+      return;
+    }
+    const owner = user.app_metadata.platform === "admin";
+    H(owner);
+    const cs = (await db.from("companies").select().throwOnError()).data!;
+    const co =
+      target || cs.find((x) => x.company_id === localStorage.active) || cs[0];
+    if (!co) {
+      U(user.email!);
+      A(true);
+      return;
+    }
+    const members = (
+      await db
+        .from("members")
+        .select()
+        .eq("company_id", co.company_id)
+        .throwOnError()
+    ).data!;
+    const role = owner
+      ? "Head"
+      : members.find((m) => m.email === user.email?.toLowerCase())?.role;
+    let data: Row[] = [];
+    for (let i = 0; ; i += 500) {
+      const chunk = (
+        await db
+          .from("entries")
+          .select()
+          .eq("company_id", co.company_id)
+          .order("created_at", { ascending: false })
+          .order("id")
+          .range(i, i + 499)
+          .throwOnError()
+      ).data!;
+      data.push(...chunk);
+      if (chunk.length < 500) break;
+    }
+    const hist =
+      role === "Head"
+        ? (
+            await db
+              .from("audit")
+              .select()
+              .eq("company_id", co.company_id)
+              .order("created_at", { ascending: false })
+              .limit(200)
+              .throwOnError()
+          ).data!
+        : [];
+    R([
+      ...data,
+      ...members.map((m) => ({
+        ...empty,
+        id: m.email,
+        kind: "Team",
+        data: { Email: m.email, Role: m.role },
+      })),
+      ...hist.map((a, i) => ({
+        ...empty,
+        id: "h" + i,
+        kind: "Audit log",
+        data: {
+          Action: a.action,
+          Target: a.target,
+          Actor: a.actor || "Public",
+          Time: a.created_at,
+        },
+      })),
+    ]);
+    L(role);
+    if (role !== "Head")
+      go(
+        role === "Employee"
+          ? "Attendance"
+          : role === "Editor"
+            ? "Enquiries"
+            : "Invoices",
+      );
+    C(cs);
+    choose(co);
+    U(user.email!);
+    A(true);
+  }
+  useEffect(() => {
+    load().catch(fail);
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") B("");
+      if ((e.metaKey || e.ctrlKey) && e.key === "k" && !site) {
+        e.preventDefault();
+        Q("");
+        B("Search");
+      }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [site]);
+  function persist(next: Row[]) {
+    localStorage.setItem(id, JSON.stringify(next));
+    R(next);
+  }
+  async function save(f: FormData, remove = false, publish = false) {
+    Z(true);
+    try {
+      const data = { ...d };
+      if (["Gallery", "Portfolio"].includes(kind) && !data.Image)
+        throw Error("Choose an image first");
+      if (publish) data.Status = "Published";
+      const file = f.get("File");
+      if (file instanceof File && file.size) {
+        if (file.size > 4000000) throw Error("Maximum attachment size is 4 MB");
+        if (!db)
+          data.File = await new Promise<string>((resolve, reject) => {
+            const a = new FileReader();
+            a.onload = () => resolve(String(a.result));
+            a.onerror = reject;
+            a.readAsDataURL(file);
+          });
+        else if (!site) {
+          data.File = id + "/" + kind + "/" + crypto.randomUUID();
+          await db.storage
+            .from("private")
+            .upload(data.File, file)
+            .then(({ error }) => {
+              if (error) throw error;
+            });
+        }
+      }
+      let message = site
+        ? "Submitted"
+        : remove
+          ? "Deleted"
+          : publish
+            ? "Published"
+            : "Saved";
+      if (site && db) {
+        f.set("slug", c.slug);
+        f.set("kind", kind);
+        message = (await api(f)).message;
+      } else if (kind === "Companies") {
+        let co = {
+          ...blank,
+          company_id: crypto.randomUUID(),
+          name: data.Name,
+          slug: data.Slug,
+        };
+        if (companies.some((x) => x.slug === co.slug))
+          throw Error("Slug already taken");
+        if (db)
+          co = (
+            await db
+              .from("companies")
+              .insert({ name: data.Name, slug: data.Slug })
+              .select()
+              .single()
+              .throwOnError()
+          ).data!;
+        else {
+          localStorage.companies = JSON.stringify([...companies, co]);
+        }
+        localStorage.active = co.company_id;
+        go("Team");
+        await load(co);
+      } else if (db) {
+        if (kind === "Team") {
+          if (remove)
+            await db
+              .from("members")
+              .delete()
+              .eq("company_id", id)
+              .eq("email", data.Email)
+              .throwOnError();
+          else {
+            f.set("kind", "invite");
+            f.set("slug", c.slug);
+            f.set("email", data.Email);
+            f.set("role", data.Role);
+            message = (await api(f)).message;
+          }
+        } else {
+          const query = db.from("entries");
+          await (
+            remove
+              ? query.delete().eq("id", item.id)
+              : item.id
+                ? query.update({ data }).eq("id", item.id)
+                : query.insert({ company_id: id, kind, data })
+          )
+            .select()
+            .single()
+            .throwOnError();
+        }
+        await load(c);
+      } else {
+        const rest = rows.filter((r) => r.id !== item.id);
+        if (
+          rest.some(
+            (r) =>
+              r.kind === kind &&
+              ((kind === "Attendance" &&
+                r.data.Date === data.Date &&
+                r.data.Employee === data.Employee) ||
+                (kind === "Invoices" && r.data.Number === data.Number)),
+          )
+        )
+          throw Error("Duplicate record");
+        if (!remove)
+          rest.unshift({
+            ...item,
+            data,
+            id: item.id || crypto.randomUUID(),
+            created_at: item.created_at || new Date().toISOString(),
+          });
+        persist([
+          {
+            ...empty,
+            id: crypto.randomUUID(),
+            company_id: id,
+            kind: "Audit log",
+            data: {
+              Action: message + " " + kind,
+              Actor: user,
+              Target: Object.values(data)[0],
+              Time: new Date().toLocaleString(),
+            },
+          },
+          ...rest,
+        ]);
+        if (kind === "Team")
+          message = "Demo saved locally. No invitation sent.";
+      }
+      B("");
+      S(message);
+    } catch (e) {
+      fail(e);
+    } finally {
+      Z(false);
+    }
+  }
+  async function resize(file: File) {
+    try {
+      Z(true);
+      const img = await createImageBitmap(file),
+        canvas = document.createElement("canvas"),
+        scale = Math.min(1, 1400 / Math.max(img.width, img.height));
+      canvas.width = img.width * scale;
+      canvas.height = img.height * scale;
+      canvas
+        .getContext("2d")!
+        .drawImage(img, 0, 0, canvas.width, canvas.height);
+      I({
+        ...item,
+        data: { ...d, Image: canvas.toDataURL("image/webp", 0.8) },
+      });
+    } catch {
+      S("Choose a valid image");
+    } finally {
+      Z(false);
+    }
+  }
+  const filtered = (a: Row[]) =>
+    a.filter((r) =>
+      Object.values(r.data).some((v) =>
+        String(v).toLowerCase().includes(q.toLowerCase()),
+      ),
+    );
+  const records = filtered(
+    page === "Companies"
+      ? companies.map((x) => ({
+          ...empty,
+          id: x.company_id,
+          kind: page,
+          data: { Name: x.name, Slug: x.slug },
+        }))
+      : list(page),
+  ).filter((r) => page !== "Attendance" || r.data.Date.startsWith(period));
+  function display(r: Row) {
+    const a = { ...r.data };
+    if (a.GST) {
+      a.Tax = money(tax(a));
+      a.Total = money(total(a));
+      if (a.Supply === "Local") a.CGST = a.SGST = money(tax(a) / 2);
+      if (a.Supply === "Interstate") a.IGST = a.Tax;
+    }
+    if (r.kind === "Invoices")
+      a.Outstanding = money(
+        total(a) -
+          list("Payments")
+            .filter((p) => p.data.Invoice === a.Number)
+            .reduce((n, p) => n + +p.data.Amount, 0),
+      );
+    if (a.Amount) a.Amount = money(+a.Amount);
+    delete a.Image;
+    delete a.File;
+    return a;
+  }
+  const keys = Array.from(
+    new Set(records.flatMap((r) => Object.keys(display(r)))),
+  );
+  function csv(a: Row[], title: string) {
+    const cols = Array.from(new Set(a.flatMap((r) => Object.keys(display(r)))));
+    download(
+      new Blob(
+        [
+          "\ufeff" +
+            [cols, ...a.map((r) => cols.map((k) => display(r)[k] || ""))]
+              .map((line) =>
+                line
+                  .map(
+                    (v) =>
+                      '"' +
+                      v.replace(/^[=+@-]/, "'$&").replaceAll('"', '""') +
+                      '"',
+                  )
+                  .join(","),
+              )
+              .join("\n"),
+        ],
+        { type: "text/csv" },
+      ),
+      title + ".csv",
+    );
+  }
+  const customer = list("Customers").find(
+    (r) => r.data.Name === d.Customer,
+  )?.data;
+  const invoice = kind === "Invoices" || kind === "Quotations";
+  const periodPicker = (
+    <label className="select">
+      <CalendarDays />
+      {new Date(period + "-10").toLocaleString("en", {
+        month: "long",
+        year: "numeric",
+      })}
+      <ChevronDown />
+      <select
+        aria-label="Month"
+        value={period}
+        onChange={(e) => M(e.target.value)}
+      >
+        {Array.from({ length: 60 }, (_, i) => (
+          <option key={i}>{month(-i)}</option>
+        ))}
+      </select>
+    </label>
+  );
+  const notice = msg && (
+    <button className="notice" onClick={() => S("")}>
+      {msg}
+      <X />
+    </button>
+  );
+  const brand = (
+    <a className="mark" href="/">
+      <strong>UTC</strong> Udyog Trade Center
+    </a>
+  );
+  if (
+    ready &&
+    user &&
+    (!id || new URLSearchParams(location.search).get("dashboard") === "new")
+  )
+    return (
+      <center>
+        {brand}
+        <form
+          className="panel"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const f = new FormData(e.currentTarget),
+              name = String(f.get("title")).trim(),
+              slug = String(f.get("slug"));
+            try {
+              if (db) {
+                localStorage.active = (
+                  await db
+                    .rpc("register_company", { title: name, handle: slug })
+                    .throwOnError()
+                ).data;
+              } else {
+                if (companies.some((x) => x.slug === slug))
+                  throw Error("Address taken");
+                const company_id = crypto.randomUUID();
+                localStorage.companies = JSON.stringify([
+                  ...companies,
+                  { ...blank, name, slug, company_id },
+                ]);
+                localStorage.active = company_id;
+              }
+              location.href = "/?dashboard=1";
+            } catch (err) {
+              fail(err);
+            }
+          }}
+        >
+          <h2>List your company for free</h2>
+          <p>
+            {db
+              ? "Publish your profile for manual review."
+              : "Local demo only. Use test data."}
+          </p>
+          <label>
+            Company name
+            <input required minLength={2} name="title" />
+          </label>
+          <label>
+            Storefront address
+            <input
+              name="slug"
+              required
+              placeholder="your-company"
+              pattern="[a-z0-9-]+"
+            />
+          </label>
+          <button className="primary">Create workspace</button>
+        </form>
+        {notice}
+      </center>
+    );
+  async function review(change: Partial<typeof blank>) {
+    try {
+      if (db)
+        await db
+          .from("companies")
+          .update(change)
+          .eq("company_id", id)
+          .select()
+          .single()
+          .throwOnError();
+      else
+        localStorage.companies = JSON.stringify(
+          companies.map((x) => (x.company_id === id ? { ...x, ...change } : x)),
+        );
+      location.reload();
+    } catch (err) {
+      fail(err);
+    }
+  }
+  if (site && db && !rows.length && msg) return <center>{msg}</center>;
+  if (!ready) return <center>Loading workspace…</center>;
+  if (!site && !user)
+    return (
+      <center>
+        {brand}
+        <form
+          className="panel"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const { error } = await db!.auth.signInWithOtp({
+              email: String(new FormData(e.currentTarget).get("Email")),
+              options: { emailRedirectTo: location.origin + location.search },
+            });
+            S(error?.message || "Check your email for a sign-in link");
+          }}
+        >
+          <h2>Register or sign in by email</h2>
+          <input type="email" required name="Email" placeholder="Work email" />
+          <button className="primary">Send magic link</button>
+          {db && (
+            <button
+              type="button"
+              onClick={async () => {
+                await db.auth.signOut();
+                location.reload();
+              }}
+            >
+              Clear session
+            </button>
+          )}
+        </form>
+        {notice}
+      </center>
+    );
+  const dash = ["Dashboard", "Analytics"].includes(page);
+  const pub = (r: Row) => (
+    <article key={r.id}>
+      {r.data.Image && <img src={r.data.Image} alt="" />}
+      <h2>{r.data.Title || r.data.Name}</h2>
+      {Object.entries(r.data)
+        .filter(
+          ([k, v]) => v && !["Image", "Name", "Title", "Status"].includes(k),
+        )
+        .map(([k, v]) => (
+          <p key={k}>
+            {k} · {v}
+          </p>
+        ))}
+    </article>
+  );
+  const quick = [
+    "Invoices",
+    "Expenses",
+    "Enquiries",
+    "Portfolio",
+    "Employees",
+    "Attendance",
+    "Customers",
+    "Payments",
+  ];
+  let index = -1;
+  return (
+    <>
+      {notice}
+      {site ? (
+        <main className="public">
+          <header>
+            <h1>{name}</h1>
+            <button className="primary" onClick={() => add("Enquiries")}>
+              Request a quote
+            </button>
+          </header>
+          {web.map((k) => {
+            let items = list(k).filter((r) => r.data.Status === "Published");
+            return (
+              items.length > 0 && (
+                <section className="panel" key={k}>
+                  <h2>{k}</h2>
+                  <div className="grid md:grid-cols-3 gap-5">
+                    {items.map(pub)}
+                  </div>
+                  {k === "Jobs" && (
+                    <button
+                      className="primary"
+                      onClick={() => add("Applications")}
+                    >
+                      Apply now
+                    </button>
+                  )}
+                </section>
+              )
+            );
+          })}
+        </main>
+      ) : (
+        <>
+          {open && (
+            <button className="shade md:hidden" onClick={() => O(false)} />
+          )}
+          <nav className={open ? "open" : ""}>
+            {brand}
+            <button className="company" onClick={() => B("Workspaces")}>
+              <i>
+                {name
+                  .split(" ")
+                  .map((x) => x[0])
+                  .join("")
+                  .slice(0, 2)}
+              </i>
+              <div>
+                {name}
+                <small>{db ? "Workspace" : "Demo workspace"}</small>
+              </div>
+              <ChevronsUpDown />
+            </button>
+            <div className="links">
+              {groups.map(([g, ...items]) => (
+                <div key={g}>
+                  {g && items.some(can) && <h4>{g}</h4>}
+                  {items.map((k) => {
+                    const Icon = icons[++index];
+                    return (
+                      can(k) && (
+                        <button
+                          key={k}
+                          className={
+                            page === k ||
+                            (k === "Sales" && sales.includes(page))
+                              ? "active"
+                              : ""
+                          }
+                          onClick={() => go(k)}
+                        >
+                          <Icon />
+                          {k}
+                          {k === "Enquiries" && (
+                            <small>
+                              {
+                                list(k).filter((r) => r.data.Status === "New")
+                                  .length
+                              }
+                            </small>
+                          )}
+                        </button>
+                      )
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+            <a href={"/?site=" + c.slug} target="_blank">
+              <Globe />
+              View website
+              <ArrowUpRight />
+            </a>
+          </nav>
+          <main className={open ? "wide" : ""}>
+            <div className="top">
+              <button aria-label="Toggle menu" onClick={() => O(!open)}>
+                <PanelLeft />
+              </button>
+              <span>Workspace</span>
+              <small>/</small>
+              {page}
+              <div className="grow" />
+              <button
+                className="search"
+                onClick={() => {
+                  Q("");
+                  B("Search");
+                }}
+              >
+                <Search />
+                <span>Search anything...</span>
+                <kbd>⌘ K</kbd>
+              </button>
+              <button
+                aria-label="Notifications"
+                className="bell"
+                onClick={() => B("Notifications")}
+              >
+                <Bell />
+                {list("Enquiries").some((r) => r.data.Status === "New") && (
+                  <b />
+                )}
+              </button>
+              <button className="avatar" onClick={() => B("Account")}>
+                <i>{db ? user.slice(0, 2).toUpperCase() : "UT"}</i>
+                <ChevronDown />
+              </button>
+            </div>
+            <div className="body">
+              {role === "Head" && (
+                <div className="review">
+                  <button onClick={() => add("Profile")}>
+                    {profile?.Status !== "Published"
+                      ? "Complete and publish your profile"
+                      : c.approved
+                        ? "Listing live"
+                        : "Awaiting approval"}{" "}
+                    <ArrowRight />
+                  </button>
+                  {admin && profile?.Status === "Published" && (
+                    <>
+                      <button onClick={() => review({ approved: !c.approved })}>
+                        {c.approved ? "Unlist" : "Approve listing"}
+                      </button>
+                      {["GSTIN", "Udyam"].map((k) => {
+                        const key =
+                          k === "GSTIN" ? "gst_checked" : "udyam_checked";
+                        return (
+                          profile[k] && (
+                            <button
+                              key={k}
+                              onClick={() => {
+                                if (confirm("Confirm review of " + profile[k]))
+                                  review({
+                                    [key]:
+                                      c[key] === profile[k] ? "" : profile[k],
+                                  });
+                              }}
+                            >
+                              {c[key] === profile[k] ? "Revoke" : "Verify"} {k}
+                            </button>
+                          )
+                        );
+                      })}
+                      <button onClick={() => review({ featured: !c.featured })}>
+                        {c.featured ? "Remove feature" : "Feature"}
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+
+              <header className="heading">
+                <div>
+                  <h1>{page === "Dashboard" ? "Overview" : page}</h1>
+                  {page === "Dashboard" && (
+                    <p>
+                      Welcome back, {user.split(/[ @]/)[0]}. Here’s what’s
+                      happening at {name}.
+                    </p>
+                  )}
+                </div>
+                <div className="flex gap-3">
+                  {(dash || ["Attendance", "GST filings"].includes(page)) &&
+                    periodPicker}
+                  {dash ? (
+                    <button className="primary" onClick={() => B("Quick add")}>
+                      <Plus />
+                      Quick add
+                      <ChevronDown />
+                    </button>
+                  ) : (
+                    !["Employee", "Viewer"].includes(role) &&
+                    page !== "Audit log" && (
+                      <button className="primary" onClick={() => add(page)}>
+                        <Plus />
+                        {page === "Profile"
+                          ? "Edit profile"
+                          : page === "Team"
+                            ? "Invite member"
+                            : "Add new"}
+                      </button>
+                    )
+                  )}
+                </div>
+              </header>
+              {dash ? (
+                <Dashboard
+                  rows={rows}
+                  period={period}
+                  analytics={page === "Analytics"}
+                  go={go}
+                  edit={edit}
+                />
+              ) : (
+                <>
+                  {sales.includes(page) && (
+                    <div className="tabs">
+                      {sales.map((k) => (
+                        <button
+                          key={k}
+                          className={k === page ? "active" : ""}
+                          onClick={() => go(k)}
+                        >
+                          {k}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                  <section className="panel">
+                    <header>
+                      <input
+                        placeholder="Search records..."
+                        value={q}
+                        onChange={(e) => Q(e.target.value)}
+                      />
+                      <button onClick={() => csv(records, page)}>
+                        <Download />
+                        Export CSV
+                      </button>
+                    </header>
+                    {page === "GST filings" && (
+                      <p>
+                        Estimated payable ·{" "}
+                        {money(
+                          Math.max(
+                            0,
+                            rows.reduce(
+                              (n, r) =>
+                                r.data.Date?.startsWith(period)
+                                  ? n +
+                                    (r.kind === "Invoices"
+                                      ? tax(r.data)
+                                      : r.kind === "Expenses" &&
+                                          r.data.Credit === "Yes"
+                                        ? -tax(r.data)
+                                        : 0)
+                                  : n,
+                              0,
+                            ),
+                          ),
+                        )}
+                      </p>
+                    )}
+                    {page === "GST filings" && (
+                      <button
+                        className="link"
+                        onClick={() =>
+                          csv(
+                            rows
+                              .filter(
+                                (r) =>
+                                  ["Invoices", "Expenses"].includes(r.kind) &&
+                                  r.data.Date.startsWith(period),
+                              )
+                              .map((r) => ({
+                                ...r,
+                                data: { Type: r.kind, ...r.data },
+                              })),
+                            period,
+                          )
+                        }
+                      >
+                        Download CA report · {period}
+                      </button>
+                    )}
+                    <div className="overflow-auto">
+                      <table>
+                        <thead>
+                          <tr>
+                            {keys.map((k) => (
+                              <th key={k}>{k}</th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {records.map((r) => (
+                            <tr
+                              key={r.id}
+                              onClick={() => {
+                                if (page === "Companies") {
+                                  localStorage.active = r.id;
+                                  location.reload();
+                                } else if (
+                                  page !== "Audit log" &&
+                                  !["Employee", "Viewer"].includes(role)
+                                )
+                                  edit(r);
+                              }}
+                            >
+                              {keys.map((k) => (
+                                <td key={k}>{display(r)[k]}</td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    {!records.length && <p>No matching records</p>}
+                  </section>
+                  {page === "Attendance" && (
+                    <section className="panel">
+                      <h2>Monthly register</h2>
+                      {Array.from(
+                        new Set(records.map((r) => r.data.Employee)),
+                      ).map((m) => (
+                        <header key={m}>
+                          {m}{" "}
+                          {["Present", "Absent", "Leave", "Half-day"].map(
+                            (s) => (
+                              <span key={s}>
+                                {s}{" "}
+                                {
+                                  records.filter(
+                                    (r) =>
+                                      r.data.Employee === m &&
+                                      r.data.Status === s,
+                                  ).length
+                                }
+                              </span>
+                            ),
+                          )}
+                        </header>
+                      ))}
+                    </section>
+                  )}
+                </>
+              )}
+            </div>
+          </main>
+        </>
+      )}
+      {modal && (
+        <div
+          className="overlay"
+          onMouseDown={(e) => {
+            if (e.target === e.currentTarget) B("");
+          }}
+        >
+          <section className="panel dialog">
+            <header>
+              <h2>
+                {modal === "edit"
+                  ? site
+                    ? kind === "Enquiries"
+                      ? "Request a quote"
+                      : "Apply for a job"
+                    : kind
+                  : modal}
+              </h2>
+              <button onClick={() => B("")}>
+                <X />
+              </button>
+            </header>
+            {modal === "Quick add" &&
+              quick.map((k) => (
+                <button key={k} onClick={() => add(k)}>
+                  <Plus />
+                  {k}
+                </button>
+              ))}
+            {modal === "Account" && (
+              <>
+                <p>
+                  {user} · Company {role}
+                </p>
+                {db && (
+                  <button
+                    onClick={async () => {
+                      await db.auth.signOut();
+                      location.reload();
+                    }}
+                  >
+                    <LogOut />
+                    Sign out
+                  </button>
+                )}
+              </>
+            )}
+            {modal === "Workspaces" && (
+              <>
+                {companies.map((x) => (
+                  <button
+                    key={x.slug}
+                    onClick={() => {
+                      localStorage.active = x.company_id;
+                      location.reload();
+                    }}
+                  >
+                    {x.name}
+                  </button>
+                ))}
+                {admin && (
+                  <button className="link" onClick={() => add("Companies")}>
+                    Create company
+                  </button>
+                )}
+              </>
+            )}
+            {modal === "Search" && (
+              <>
+                <input
+                  autoFocus
+                  placeholder="Search pages and records"
+                  value={q}
+                  onChange={(e) => Q(e.target.value)}
+                />
+                {["Dashboard", "Analytics", ...Object.keys(fields)]
+                  .filter(
+                    (k) => can(k) && k.toLowerCase().includes(q.toLowerCase()),
+                  )
+                  .map((k) => (
+                    <button key={k} onClick={() => go(k)}>
+                      {k}
+                    </button>
+                  ))}
+              </>
+            )}
+            {["Notifications", "Search"].includes(modal) &&
+              (() => {
+                const results =
+                  modal === "Notifications"
+                    ? rows.filter(
+                        (r) =>
+                          (["Enquiries", "Applications"].includes(r.kind) &&
+                            r.data.Status === "New") ||
+                          (r.kind === "GST filings" &&
+                            r.data.Status === "Pending"),
+                      )
+                    : filtered(rows).slice(0, 15);
+                return results.length ? (
+                  results.map((r) => (
+                    <button
+                      key={r.id}
+                      onClick={() => {
+                        Q("");
+                        if (
+                          ["Viewer", "Employee"].includes(role) ||
+                          r.kind === "Audit log"
+                        )
+                          go(r.kind);
+                        else edit(r);
+                      }}
+                    >
+                      {r.kind} ·{" "}
+                      {Object.values(r.data).find((v) => v && v.length < 60)}
+                    </button>
+                  ))
+                ) : (
+                  <p>No results</p>
+                );
+              })()}
+            {modal === "edit" && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  save(new FormData(e.currentTarget), false, preview);
+                }}
+              >
+                {preview
+                  ? pub(item)
+                  : fields[kind]
+                      .split(" ")
+                      .filter((k) => !(site && k === "Status"))
+                      .map((k) => {
+                        const opts = options(kind, k),
+                          change = (v: string) =>
+                            I({ ...item, data: { ...d, [k]: v } });
+                        const props = {
+                          name: k,
+                          value: d[k] || "",
+                          required: ![
+                            "Details",
+                            "About",
+                            "Phone",
+                            "Stats",
+                            "GSTIN",
+                            "Udyam",
+                            "Certifications",
+                            "Reference",
+                            "Address",
+                            "Location",
+                            "Salary",
+                            "Department",
+                            "Role",
+                          ].includes(k),
+                          disabled:
+                            (kind === "Team" && !!item.id) ||
+                            (!!item.id &&
+                              kind === "Invoices" &&
+                              k === "Number"),
+                          onChange: (e: any) => change(e.target.value),
+                        };
+                        return (
+                          <label key={k}>
+                            {k === "Amount" && kind !== "Payments"
+                              ? "Taxable amount (₹)"
+                              : k === "GST"
+                                ? "GST rate (%)"
+                                : k === "File"
+                                  ? kind === "Applications"
+                                    ? "Resume"
+                                    : kind === "Expenses"
+                                      ? "Receipt"
+                                      : "Drawing"
+                                  : k === "Credit"
+                                    ? "Eligible input tax credit"
+                                    : k === "Steel"
+                                      ? "Steel grade"
+                                      : k === "Employee"
+                                        ? "Employee email"
+                                        : k === "Image" && kind === "Profile"
+                                          ? "Logo"
+                                          : k}
+                            {k === "Image" ? (
+                              <div
+                                className="drop"
+                                onDragOver={(e) => e.preventDefault()}
+                                onDrop={(e) => {
+                                  e.preventDefault();
+                                  resize(e.dataTransfer.files[0]);
+                                }}
+                              >
+                                {d.Image && <img src={d.Image} alt="Preview" />}
+                                Drop an image or choose a file
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  onChange={(e) =>
+                                    e.target.files?.[0] &&
+                                    resize(e.target.files[0])
+                                  }
+                                />
+                              </div>
+                            ) : k === "File" ? (
+                              <>
+                                <input type="file" name="File" />
+                                {d.File && (
+                                  <button
+                                    type="button"
+                                    onClick={async () => {
+                                      try {
+                                        download(
+                                          db
+                                            ? await db.storage
+                                                .from("private")
+                                                .download(d.File)
+                                                .then((r) => {
+                                                  if (r.error) throw r.error;
+                                                  return r.data;
+                                                })
+                                            : await (
+                                                await fetch(d.File)
+                                              ).blob(),
+                                          "attachment",
+                                        );
+                                      } catch (e) {
+                                        fail(e);
+                                      }
+                                    }}
+                                  >
+                                    Download attachment
+                                  </button>
+                                )}
+                              </>
+                            ) : opts ? (
+                              <select {...props}>
+                                {opts.map((v) => (
+                                  <option key={v} value={v}>
+                                    {v || "Select…"}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : ["About", "Details"].includes(k) ? (
+                              <textarea {...props} />
+                            ) : (
+                              <input
+                                {...props}
+                                type={
+                                  ["Date", "Due", "Joining"].includes(k)
+                                    ? "date"
+                                    : k === "Period"
+                                      ? "month"
+                                      : [
+                                            "GST",
+                                            "Amount",
+                                            "Salary",
+                                            "Cavities",
+                                          ].includes(k)
+                                        ? "number"
+                                        : ["Employee", "Email"].includes(k)
+                                          ? "email"
+                                          : "text"
+                                }
+                                min="0"
+                                step=".01"
+                                pattern={
+                                  k === "Slug" ? "[a-z0-9-]+" : undefined
+                                }
+                              />
+                            )}
+                          </label>
+                        );
+                      })}
+                {kind === "Enquiries" && d.Phone && (
+                  <a
+                    href={
+                      "https://wa.me/" +
+                      d.Phone.replace(/\D/g, "").replace(/^(\d{10})$/, "91$1")
+                    }
+                  >
+                    Reply on WhatsApp
+                  </a>
+                )}
+                {d.GST && (
+                  <p>
+                    {d.Supply === "Local"
+                      ? "CGST + SGST " + money(tax(d) / 2) + " each"
+                      : "IGST " + money(tax(d))}{" "}
+                    · Total {money(total(d))}
+                  </p>
+                )}
+                {invoice && (
+                  <>
+                    <article className="invoice">
+                      <h1>{name}</h1>
+                      <p>
+                        {profile?.Address} · GSTIN {profile?.GSTIN}
+                      </p>
+                      <h2>
+                        {kind === "Invoices" ? "Tax invoice" : "Quotation"}{" "}
+                        {d.Number}
+                      </h2>
+                      <p>
+                        Bill to {d.Customer} · {customer?.Address} · GSTIN{" "}
+                        {customer?.GSTIN}
+                      </p>
+                      {Object.entries(display(item)).map(([key, v]) => (
+                        <header key={key}>
+                          {key}
+                          <em>{v}</em>
+                        </header>
+                      ))}
+                    </article>
+                    <button
+                      type="button"
+                      className="link"
+                      onClick={() => window.print()}
+                    >
+                      Print / Save PDF
+                    </button>
+                  </>
+                )}
+                <footer>
+                  {item.id && !preview && (
+                    <button
+                      type="button"
+                      className="bad"
+                      onClick={(e) => {
+                        if (confirm("Delete this record?"))
+                          save(new FormData(e.currentTarget.form!), true);
+                      }}
+                    >
+                      Delete
+                    </button>
+                  )}
+                  {web.includes(kind) && (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={(e) => {
+                        if (preview || e.currentTarget.form!.reportValidity())
+                          V(!preview);
+                      }}
+                    >
+                      {preview ? "Back" : "Preview"}
+                    </button>
+                  )}
+                  {!(kind === "Team" && item.id) && (
+                    <button disabled={busy} className="primary">
+                      {preview
+                        ? "Publish"
+                        : site
+                          ? "Submit"
+                          : kind === "Team"
+                            ? "Invite"
+                            : "Save"}
+                    </button>
+                  )}
+                </footer>
+              </form>
+            )}
+          </section>
+        </div>
+      )}
+    </>
+  );
+}
