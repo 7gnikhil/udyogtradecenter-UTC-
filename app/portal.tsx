@@ -48,6 +48,7 @@ import {
   statuses,
   web,
 } from "../model";
+import { Welcome, Login } from "./welcome";
 import { Dashboard } from "./dashboard";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const db = url
@@ -612,19 +613,14 @@ export default function Home() {
       <X />
     </button>
   );
-  const brand = (
-    <a className="mark" href="/">
-      <strong>UTC</strong> Udyog Trade Center
-    </a>
-  );
   if (
     ready &&
     user &&
     (!id || new URLSearchParams(location.search).get("dashboard") === "new")
   )
     return (
-      <center>
-        {brand}
+      <Welcome>
+        <small>{db ? "EMAIL VERIFIED" : "DEMO WORKSPACE"}</small>
         <form
           className="panel"
           onSubmit={async (e) => {
@@ -674,10 +670,10 @@ export default function Home() {
               pattern="[a-z0-9-]+"
             />
           </label>
-          <button className="primary">Create workspace</button>
+          <button className="orange">Create workspace</button>
         </form>
         {notice}
-      </center>
+      </Welcome>
     );
   async function review(change: Partial<typeof blank>) {
     try {
@@ -700,38 +696,17 @@ export default function Home() {
   }
   if (site && db && !rows.length && msg) return <center>{msg}</center>;
   if (!ready) return <center>Loading workspace…</center>;
-  if (!site && !user)
+  if (!site && !user && db)
     return (
-      <center>
-        {brand}
-        <form
-          className="panel"
-          onSubmit={async (e) => {
-            e.preventDefault();
-            const { error } = await db!.auth.signInWithOtp({
-              email: String(new FormData(e.currentTarget).get("Email")),
-              options: { emailRedirectTo: location.origin + location.search },
-            });
-            S(error?.message || "Check your email for a sign-in link");
-          }}
-        >
-          <h2>Register or sign in by email</h2>
-          <input type="email" required name="Email" placeholder="Work email" />
-          <button className="primary">Send magic link</button>
-          {db && (
-            <button
-              type="button"
-              onClick={async () => {
-                await db.auth.signOut();
-                location.reload();
-              }}
-            >
-              Clear session
-            </button>
-          )}
-        </form>
+      <>
+        <Login
+          client={db}
+          listing={
+            new URLSearchParams(location.search).get("dashboard") === "new"
+          }
+        />
         {notice}
-      </center>
+      </>
     );
   const dash = ["Dashboard", "Analytics"].includes(page);
   const pub = (r: Row) => (
@@ -799,7 +774,9 @@ export default function Home() {
             <button className="shade md:hidden" onClick={() => O(false)} />
           )}
           <nav className={open ? "open" : ""}>
-            {brand}
+            <a className="mark" href="/">
+              <strong>UTC</strong> Udyog Trade Center
+            </a>
             <button className="company" onClick={() => B("Workspaces")}>
               <i>
                 {name

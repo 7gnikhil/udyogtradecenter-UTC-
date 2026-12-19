@@ -102,6 +102,7 @@ export default function Market({
           <strong>UTC</strong> Udyog Trade Center
         </a>
         <div className="grow" />
+        <a href="/#how">How UTC works</a>
         <a href="/?dashboard=1">Dashboard</a>
         <a className="orange" href="/?dashboard=new">
           List your company <ArrowUpRight />
@@ -220,6 +221,45 @@ export default function Market({
                 </a>
               </div>
             )}
+            <section id="how">
+              <h2>How UTC works</h2>
+              <div className="grid md:grid-cols-2 gap-5">
+                <article className="panel">
+                  <Search />
+                  <h3>Find a supplier</h3>
+                  <p>
+                    Search for a product, such as a bottle cap mould. Filter by
+                    city, open a company profile and compare materials, photos
+                    and specifications.
+                  </p>
+                  <p>
+                    Choose <strong>Request quote</strong>, enter your quantity
+                    and attach a drawing if needed. The supplier receives your
+                    request and can contact you directly. No buyer account is
+                    required.
+                  </p>
+                  <a href="#companies">
+                    Explore companies <ArrowRight />
+                  </a>
+                </article>
+                <article className="panel">
+                  <Factory />
+                  <h3>List your business</h3>
+                  <p>
+                    Verify your work email and create a free workspace. Add your
+                    company details, upload photos and publish your profile for
+                    review. Once approved, buyers can find you in the directory.
+                  </p>
+                  <p>
+                    Your dashboard keeps enquiries, attendance, invoices and
+                    expenses separate from your public listing.
+                  </p>
+                  <a href="/?dashboard=new">
+                    Start a free listing <ArrowRight />
+                  </a>
+                </article>
+              </div>
+            </section>
           </div>
         </>
       ) : !current ? (
