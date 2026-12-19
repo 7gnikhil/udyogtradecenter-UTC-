@@ -1359,3 +1359,59 @@ nav .mark {
     background-size: 40% auto;
   }
 }
+.intake {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(270px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.intake h2,
+.intake h3,
+.intake .custom,
+.intake .permission {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.intake h2:not(:first-child),
+.intake section + section {
+  margin-top: 24px;
+}
+.intake fieldset {
+  min-width: 0;
+  margin-top: 20px;
+}
+.intake .custom input {
+  margin: 6px 0;
+}
+.intake .suggest {
+  padding: 16px;
+  background: #f4f2ff;
+  border-radius: 12px;
+  margin: 16px 0;
+}
+.intake .permission input {
+  width: auto;
+  margin: 0;
+}
+.intake button {
+  margin-top: 12px;
+  text-align: left;
+}
+.intake button:disabled {
+  cursor: default;
+}
+.intake p,
+.intake summary {
+  overflow-wrap: anywhere;
+}
+.intake summary {
+  cursor: pointer;
+  padding: 14px 0;
+  border-bottom: 1px solid #eee;
+}
+@media (max-width: 850px) {
+  .intake {
+    grid-template-columns: 100%;
+  }
+}

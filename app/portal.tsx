@@ -38,7 +38,6 @@ import {
 import {
   Row,
   fields,
-  categories,
   blank,
   month,
   day,
@@ -48,6 +47,8 @@ import {
   statuses,
   web,
 } from "../model";
+import { Intake, intake } from "./intake";
+import { industries } from "../industries";
 import { Welcome, Login } from "./welcome";
 import { Dashboard } from "./dashboard";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -66,7 +67,7 @@ const db = url
   ? createClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!)
   : null;
 const groups = [
-  ["", "Dashboard", "Analytics"],
+  ["", "Dashboard", "Analytics", intake],
   ["Company", "Employees", "Attendance", "Sales", "Expenses", "GST filings"],
   [
     "Website",
@@ -84,6 +85,7 @@ const groups = [
 const icons = [
   LayoutDashboard,
   ChartNoAxesCombined,
+  FileText,
   Users,
   CalendarCheck,
   ShoppingBag,
@@ -178,6 +180,7 @@ export default function Home() {
     window.scrollTo(0, 0);
   }
   function edit(r: Row) {
+    if (r.kind === intake) return go(intake);
     if (["Viewer", "Employee"].includes(role)) return;
     I(r);
     B("edit");
@@ -210,7 +213,6 @@ export default function Home() {
     });
   }
   function options(k: string, key: string) {
-    if (k === "Profile" && key === "Category") return categories;
     if (key === "Status")
       return web.includes(k)
         ? ["Draft", "Published"]
@@ -378,6 +380,27 @@ export default function Home() {
   function persist(next: Row[]) {
     localStorage.setItem(id, JSON.stringify(next));
     R(next);
+  }
+  async function saveCheckin(data: Row["data"]) {
+    if (role !== "Head") throw Error("Company head required");
+    const row = { kind: intake, company_id: id, data };
+    if (db) {
+      const { data: saved } = await db
+        .from("entries")
+        .insert(row)
+        .select()
+        .single()
+        .throwOnError();
+      R((old) => [saved, ...old]);
+    } else
+      persist([
+        {
+          ...row,
+          id: crypto.randomUUID(),
+          created_at: new Date().toISOString(),
+        },
+        ...rows,
+      ]);
   }
   async function save(f: FormData, remove = false, publish = false) {
     Z(true);
@@ -726,6 +749,7 @@ export default function Home() {
         {notice}
       </>
     );
+  const checkin = page === intake && role === "Head";
   const dash = ["Dashboard", "Analytics"].includes(page);
   const pub = (r: Row) => (
     <article key={r.id}>
@@ -896,6 +920,11 @@ export default function Home() {
                         : "Awaiting approval"}{" "}
                     <ArrowRight />
                   </button>
+                  {!checkin && (
+                    <button onClick={() => go(intake)}>
+                      Answer business questions <ArrowRight />
+                    </button>
+                  )}
                   {admin && profile?.Status === "Published" && (
                     <>
                       <button onClick={() => review({ approved: !c.approved })}>
@@ -949,6 +978,7 @@ export default function Home() {
                       <ChevronDown />
                     </button>
                   ) : (
+                    !checkin &&
                     !["Employee", "Viewer"].includes(role) &&
                     page !== "Audit log" && (
                       <button className="primary" onClick={() => add(page)}>
@@ -963,7 +993,14 @@ export default function Home() {
                   )}
                 </div>
               </header>
-              {dash ? (
+              {checkin ? (
+                <Intake
+                  key={id}
+                  category={profile?.Category || ""}
+                  rows={list(intake)}
+                  save={saveCheckin}
+                />
+              ) : dash ? (
                 <Dashboard
                   rows={rows}
                   period={period}
@@ -1184,7 +1221,7 @@ export default function Home() {
                   value={q}
                   onChange={(e) => Q(e.target.value)}
                 />
-                {["Dashboard", "Analytics", ...Object.keys(fields)]
+                {["Dashboard", "Analytics", intake, ...Object.keys(fields)]
                   .filter(
                     (k) => can(k) && k.toLowerCase().includes(q.toLowerCase()),
                   )
@@ -1250,6 +1287,9 @@ export default function Home() {
                           value: d[k] || "",
                           required: ![
                             "Details",
+                            "Steel",
+                            "Cavities",
+                            "Material",
                             "About",
                             "Phone",
                             "Stats",
@@ -1341,6 +1381,20 @@ export default function Home() {
                                     Download attachment
                                   </button>
                                 )}
+                              </>
+                            ) : k === "Category" && kind === "Profile" ? (
+                              <>
+                                <input
+                                  {...props}
+                                  list="business-types"
+                                  placeholder="Select or type your own category"
+                                  maxLength={80}
+                                />
+                                <datalist id="business-types">
+                                  {industries.map((x) => (
+                                    <option key={x} value={x} />
+                                  ))}
+                                </datalist>
                               </>
                             ) : opts ? (
                               <select {...props}>

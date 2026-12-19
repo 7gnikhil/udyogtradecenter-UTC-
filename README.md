@@ -34,3 +34,9 @@ Set SITE_URL to the origin without a trailing slash. Enable signup for magic lin
 The current release has WhatsApp contact links only. Phone OTP, outbound alerts, Tally XML and native Excel integration, automated verification, paid plans and filing integrations remain future work. The current directory fetches published records within the Supabase response limit. Add server-side search, pagination and image storage for larger catalogs. Configure backups and test restoration before onboarding companies.
 
 On Vercel configure all four environment variables before building. Use the Supabase publishable key or legacy anon key for NEXT_PUBLIC_SUPABASE_ANON_KEY. Set UTC_EDGE_KEY to the legacy anon JWT for the Edge gateway. Keep service role keys inside Supabase. Use HTTPS origins without trailing slashes. Keep preview credentials separate from production. With Vercel system variables enabled, incomplete configuration stops the build.
+
+## Business check-ins
+
+Company heads can select a business type or supply their own, save dated answers and track monthly sales less expenses. The choices in industries.ts are practical directory labels, not formal NIC codes. Check-ins use the existing private entries policies and do not appear in the published content allowlist. Quick review arithmetic and next steps use deterministic rules.
+
+Follow-up questions use a small TF-IDF text classifier running on the UTC server. It matches English descriptions against curated industry examples. Only the type, goal and short description are sent to this endpoint. It does not query company records or send prompts to another provider. Owners decide which questions to include. There is no paid inference dependency or generative model.

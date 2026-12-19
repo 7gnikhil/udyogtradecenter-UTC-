@@ -16,6 +16,7 @@ import {
   BadgeCheck,
   X,
 } from "lucide-react";
+import { industries } from "../industries";
 import { categories, Row, web, blank } from "../model";
 type Listing = {
   slug: string;
@@ -170,7 +171,25 @@ export default function Market({
               })}
             </div>
             <header id="companies">
-              <h2>{cat || "Company directory"}</h2>
+              <h2 className="grow">{cat || "Company directory"}</h2>
+              <select
+                aria-label="Industry"
+                style={{ maxWidth: "100%" }}
+                value={cat}
+                onChange={(e) => C(e.target.value)}
+              >
+                <option value="">All industries</option>
+                {Array.from(
+                  new Set([
+                    ...industries,
+                    ...all.map((c) => c.profile.Category).filter(Boolean),
+                  ]),
+                )
+                  .sort()
+                  .map((x) => (
+                    <option key={x}>{x}</option>
+                  ))}
+              </select>
               <select
                 aria-label="City"
                 value={city}
