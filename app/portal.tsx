@@ -51,6 +51,17 @@ import {
 import { Welcome, Login } from "./welcome";
 import { Dashboard } from "./dashboard";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+// Read only the error code before Supabase consumes the callback fragment.
+const callback =
+  typeof window === "undefined"
+    ? ""
+    : (() => {
+        const fragment = new URLSearchParams(location.hash.slice(1));
+        if (!fragment.has("error") && !fragment.has("error_code")) return "";
+        return fragment.get("error_code") === "otp_expired"
+          ? "This email link has expired or was already used. Request a fresh link below and open only the newest email."
+          : "We couldn’t verify this sign-in link. Request a new one below.";
+      })();
 const db = url
   ? createClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!)
   : null;
@@ -346,6 +357,12 @@ export default function Home() {
     A(true);
   }
   useEffect(() => {
+    if (callback)
+      history.replaceState(
+        history.state,
+        "",
+        location.pathname + location.search,
+      );
     load().catch(fail);
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") B("");
@@ -701,6 +718,7 @@ export default function Home() {
       <>
         <Login
           client={db}
+          callbackError={callback}
           listing={
             new URLSearchParams(location.search).get("dashboard") === "new"
           }

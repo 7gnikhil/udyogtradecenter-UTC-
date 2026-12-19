@@ -75,16 +75,18 @@ export function Welcome({ children }: { children: ReactNode }) {
 }
 export function Login({
   client,
+  callbackError,
   listing,
 }: {
   client: SupabaseClient;
+  callbackError: string;
   listing: boolean;
 }) {
   const [email, setEmail] = useState(""),
     [sent, setSent] = useState(false),
     [busy, setBusy] = useState(false),
     [wait, setWait] = useState(0),
-    [error, setError] = useState(""),
+    [error, setError] = useState(callbackError),
     [code, setCode] = useState("");
   const lock = useRef(false);
   useEffect(() => {
