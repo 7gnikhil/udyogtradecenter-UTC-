@@ -1,5 +1,12 @@
+import {
+  CheckCircle,
+  PersonSimpleWalk,
+  SunHorizon,
+  UserPlus,
+  XCircle,
+} from "./icons";
 import { useState } from "react";
-import { Check, X } from "lucide-react";
+
 import { day, Row } from "../model";
 
 export function Attendance({
@@ -94,7 +101,7 @@ export function Attendance({
       </p>
       {!staff.length ? (
         <button className="primary mt-4" onClick={add}>
-          Add your first employee
+          <UserPlus /> Add your first employee
         </button>
       ) : !roster.length ? (
         <p>No employees were active on this date.</p>
@@ -156,7 +163,14 @@ export function Attendance({
                           }
                         }}
                       >
-                        {i === 0 ? <Check /> : i === 1 ? <X /> : null}
+                        {
+                          [
+                            <CheckCircle key="p" />,
+                            <XCircle key="a" />,
+                            <PersonSimpleWalk key="l" />,
+                            <SunHorizon key="h" />,
+                          ][i]
+                        }
                         {s}
                       </button>
                     ))}

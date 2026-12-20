@@ -1,6 +1,7 @@
 "use client";
+import { LockKeyhole, Plus, Sparkles, X } from "./icons";
 import { useState } from "react";
-import { LockKeyhole, Plus, Sparkles, X } from "lucide-react";
+
 import { goals, industries, questions, validCategory } from "../industries";
 import { Row, money } from "../model";
 

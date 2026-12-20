@@ -1,3 +1,4 @@
+import { FloppyDisk, PencilSimple, Printer } from "./icons";
 import { useState } from "react";
 import { day, month, money, Row } from "../model";
 import { payslip, rateFor, historyFor, schedule, estimate } from "../payroll";
@@ -26,7 +27,7 @@ export function Pay({
           <p>{[d.Role, d.Department].filter(Boolean).join(" · ")}</p>
         </div>
         <button className="link" onClick={edit}>
-          Edit details
+          <PencilSimple /> Edit details
         </button>
       </header>
       <p>
@@ -287,7 +288,7 @@ function PayMonth({
         disabled={invalid || !days.length}
         onClick={() => window.print()}
       >
-        Print payslip / Save PDF
+        <Printer /> Print payslip / Save PDF
       </button>
       <details open={!!last}>
         <summary className="cursor-pointer">Employment status</summary>
@@ -325,6 +326,7 @@ function PayMonth({
         })}
       <footer>
         <button disabled={busy || invalid || !days.length} className="primary">
+          <FloppyDisk />
           {busy ? "Saving…" : "Save changes"}
         </button>
       </footer>

@@ -1,22 +1,22 @@
 "use client";
-import { useEffect, useRef, useState, ReactNode } from "react";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   ArrowLeft,
   ArrowRight,
-  Store,
   Inbox,
   LockKeyhole,
   Mail,
   MailCheck,
-} from "lucide-react";
+  Store,
+} from "./icons";
+import { Brand } from "./brand";
+import { useEffect, useRef, useState, ReactNode } from "react";
+import type { SupabaseClient } from "@supabase/supabase-js";
+
 export function Welcome({ children }: { children: ReactNode }) {
   return (
     <div className="welcome">
       <div className="intro">
-        <a href="/" className="mark">
-          <strong>UTC</strong> Udyog Trade Center
-        </a>
+        <Brand />
         <h1>
           Get found by buyers.
           <br />

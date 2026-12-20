@@ -1,40 +1,27 @@
 "use client";
-import { useEffect, useState, useRef } from "react";
-import { createClient } from "@supabase/supabase-js";
 import {
-  LayoutDashboard,
-  ChartNoAxesCombined,
-  Building2,
-  Boxes,
-  BriefcaseBusiness,
-  Images,
-  Newspaper,
-  Contact,
-  Inbox,
-  FileUser,
-  Users,
-  CalendarCheck,
-  ShoppingBag,
-  Wallet,
-  Landmark,
-  Settings,
-  PanelLeft,
-  Search,
+  ArrowRight,
+  ArrowSquareOut,
+  ArrowUpRight,
   Bell,
+  CalendarDays,
   ChevronDown,
   ChevronsUpDown,
-  Plus,
-  CalendarDays,
-  ArrowUpRight,
-  X,
   Download,
   Globe,
-  History,
   LogOut,
-  Menu,
-  FileText,
-  ArrowRight,
-} from "lucide-react";
+  PanelLeft,
+  Plus,
+  Printer,
+  Search,
+  SectionIcon,
+  Trash,
+  X,
+} from "./icons";
+import { Brand } from "./brand";
+import { useEffect, useState, useRef } from "react";
+import { createClient } from "@supabase/supabase-js";
+
 import {
   Row,
   fields,
@@ -98,37 +85,6 @@ const groups = [
   ],
   ["Operations", ...modules],
   ["Administration", "Team", "Audit log", "Companies"],
-];
-const icons = [
-  LayoutDashboard,
-  ChartNoAxesCombined,
-  FileText,
-  ShoppingBag,
-  Users,
-  CalendarCheck,
-  ShoppingBag,
-  Wallet,
-  Landmark,
-  Building2,
-  Boxes,
-  BriefcaseBusiness,
-  Images,
-  Newspaper,
-  Contact,
-  Inbox,
-  FileUser,
-  Boxes,
-  History,
-  Building2,
-  FileText,
-  Landmark,
-  Wallet,
-  ChartNoAxesCombined,
-  Bell,
-  Download,
-  Settings,
-  History,
-  Building2,
 ];
 const sales = ["Invoices", "Customers", "Quotations", "Payments"];
 const empty = {
@@ -1031,7 +987,7 @@ export default function Home() {
     "Customers",
     "Payments",
   ];
-  let index = -1;
+
   return (
     <>
       {notice}
@@ -1071,9 +1027,7 @@ export default function Home() {
             <button className="shade md:hidden" onClick={() => O(false)} />
           )}
           <nav className={open ? "open" : ""}>
-            <a className="mark" href="/">
-              <strong>UTC</strong> Udyog Trade Center
-            </a>
+            <Brand />
             <button className="company" onClick={() => B("Workspaces")}>
               <i>
                 {name
@@ -1093,7 +1047,6 @@ export default function Home() {
                 <div key={g}>
                   {g && items.some(can) && <h4>{g}</h4>}
                   {items.map((k) => {
-                    const Icon = icons[++index];
                     return (
                       can(k) && (
                         <button
@@ -1106,7 +1059,7 @@ export default function Home() {
                           }
                           onClick={() => go(k)}
                         >
-                          <Icon />
+                          <SectionIcon name={k} />
                           {k}
                           {k === "Enquiries" && (
                             <small>
@@ -1139,6 +1092,7 @@ export default function Home() {
               {page}
               <div className="grow" />
               <button
+                aria-label="Search workspace"
                 className="search"
                 onClick={() => {
                   Q("");
@@ -1355,6 +1309,7 @@ export default function Home() {
                           className={k === page ? "active" : ""}
                           onClick={() => go(k)}
                         >
+                          <SectionIcon name={k} />
                           {k}
                         </button>
                       ))}
@@ -1389,7 +1344,7 @@ export default function Home() {
                             rel="noopener noreferrer"
                             href="https://services.gst.gov.in/services/login"
                           >
-                            Open GST portal ↗
+                            Open GST portal <ArrowSquareOut />
                           </a>
                           <a
                             className="link"
@@ -1441,7 +1396,7 @@ export default function Home() {
                           )
                         }
                       >
-                        Download CA report · {period}
+                        <Download /> Download CA report · {period}
                       </button>
                     )}
                     <div className="overflow-auto">
@@ -1528,7 +1483,7 @@ export default function Home() {
                     : kind
                   : modal}
               </h2>
-              <button onClick={() => B("")}>
+              <button aria-label="Close dialog" onClick={() => B("")}>
                 <X />
               </button>
             </header>
@@ -1545,7 +1500,7 @@ export default function Home() {
             {modal === "Quick add" &&
               quick.map((k) => (
                 <button key={k} onClick={() => add(k)}>
-                  <Plus />
+                  <SectionIcon name={k} />
                   {k}
                 </button>
               ))}
@@ -1793,7 +1748,7 @@ export default function Home() {
                                       }
                                     }}
                                   >
-                                    Download attachment
+                                    <Download /> Download attachment
                                   </button>
                                 )}
                               </>
@@ -1903,7 +1858,7 @@ export default function Home() {
                       className="link"
                       onClick={() => window.print()}
                     >
-                      Print / Save PDF
+                      <Printer /> Print / Save PDF
                     </button>
                   </>
                 )}
@@ -1917,7 +1872,7 @@ export default function Home() {
                           save(new FormData(e.currentTarget.form!), true);
                       }}
                     >
-                      Delete
+                      <Trash /> Delete
                     </button>
                   )}
                   {web.includes(kind) && (

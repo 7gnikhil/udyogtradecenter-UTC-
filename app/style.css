@@ -30,10 +30,9 @@ a:hover {
 button:disabled {
   opacity: 0.5;
 }
-svg.lucide {
-  width: 18px;
-  height: 18px;
-  stroke-width: 1.8;
+svg.utc-icon {
+  display: inline-block;
+  vertical-align: middle;
   flex-shrink: 0;
 }
 nav {
@@ -926,7 +925,7 @@ nav .mark {
   font-size: 15px;
   color: #10233c;
 }
-.hero form > svg.lucide {
+.hero form > svg.utc-icon {
   width: 22px;
   height: 22px;
 }
@@ -960,11 +959,11 @@ nav .mark {
   font-size: 13px;
   font-weight: 600;
 }
-.sectors svg.lucide,
-.empty svg.lucide:first-child {
+.sectors svg.utc-icon,
+.empty svg.utc-icon:first-child {
   width: 34px;
   height: 34px;
-  stroke-width: 1.55;
+
   color: #ef611d;
 }
 .sectors button:hover,
@@ -1067,7 +1066,7 @@ nav .mark {
     font-size: 12px;
   }
   .hero button svg,
-  .hero form > svg.lucide,
+  .hero form > svg.utc-icon,
   .mast .grow {
     display: none;
   }
@@ -1142,7 +1141,7 @@ nav .mark {
   display: flex;
   gap: 16px;
 }
-.benefits svg.lucide {
+.benefits svg.utc-icon {
   color: #ff995c;
   width: 23px;
   height: 23px;
@@ -1185,7 +1184,7 @@ nav .mark {
   color: #e85b19;
   margin-bottom: 25px;
 }
-.mailicon svg.lucide {
+.mailicon svg.utc-icon {
   width: 27px;
   height: 27px;
 }
@@ -1270,7 +1269,7 @@ nav .mark {
   margin: 0;
   padding: 26px;
 }
-#how article > svg.lucide {
+#how article > svg.utc-icon {
   color: #f56321;
   width: 28px;
   height: 28px;
@@ -1314,7 +1313,7 @@ nav .mark {
   .benefits p {
     color: #52657e;
   }
-  .benefits svg.lucide {
+  .benefits svg.utc-icon {
     color: #e95610;
   }
   .entry {
@@ -1652,5 +1651,87 @@ nav .mark {
     main
     *:not(:has(.trade-print), .trade-print, .trade-print *) {
     display: none !important;
+  }
+}
+
+.mark .wordmark {
+  display: grid;
+  gap: 4px;
+  color: inherit;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.wordmark small {
+  font-size: 11px;
+  letter-spacing: 0.4px;
+  font-weight: 550;
+  color: #58677c;
+}
+.intro .wordmark small {
+  color: #ffad77;
+}
+nav .mark {
+  gap: 8px;
+  font-size: 14px;
+  padding-inline: 0;
+}
+nav .wordmark small {
+  font-size: 10px;
+}
+nav .mark strong {
+  font-size: 18px;
+  padding: 7px;
+}
+@media (max-width: 1200px) {
+  nav .mark {
+    font-size: 13px;
+    gap: 6px;
+  }
+  nav .mark strong {
+    font-size: 16px;
+    padding: 6px;
+  }
+}
+.links .utc-icon {
+  color: #646781;
+}
+.links .active .utc-icon,
+.links button:hover .utc-icon {
+  color: var(--purple);
+}
+.utc-icon [opacity="0.2"] {
+  opacity: 0.24;
+}
+.tabs .utc-icon,
+.roll-actions .utc-icon,
+.listing-place .utc-icon {
+  width: 17px;
+  height: 17px;
+}
+.listing-place {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.trust .utc-icon {
+  width: 16px;
+  height: 16px;
+}
+.sectors .utc-icon {
+  transition: transform 0.18s;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sectors button:hover .utc-icon {
+    transform: translateY(-2px);
+  }
+}
+.links button {
+  text-align: left;
+}
+@media (max-width: 1200px) {
+  .links button {
+    gap: 9px;
+    padding-inline: 10px;
+    font-size: 13px;
   }
 }

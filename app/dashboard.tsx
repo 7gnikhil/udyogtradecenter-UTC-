@@ -1,14 +1,15 @@
-import { useState } from "react";
 import {
-  IndianRupee,
-  Wallet,
-  Users,
-  ReceiptText,
-  ArrowUpRight,
   ArrowDownRight,
-  ChevronDown,
   ArrowRight,
-} from "lucide-react";
+  ArrowUpRight,
+  ChevronDown,
+  IndianRupee,
+  ReceiptText,
+  Users,
+  Wallet,
+} from "./icons";
+import { useState } from "react";
+
 import {
   gstSummary,
   Row,
@@ -364,7 +365,10 @@ export function Dashboard({
         <section className="panel">
           <header>
             <h2>GST summary</h2>
-            <button onClick={() => go("GST filings")}>
+            <button
+              aria-label="Open GST filings"
+              onClick={() => go("GST filings")}
+            >
               <ArrowUpRight />
             </button>
           </header>

@@ -1,3 +1,13 @@
+import {
+  ArrowRight,
+  ArrowSquareOut,
+  Barcode as BarcodeIcon,
+  Download,
+  FloppyDisk,
+  Plus,
+  Printer,
+  SectionIcon,
+} from "./icons";
 import { useState, useEffect, useRef } from "react";
 import JsBarcode from "jsbarcode";
 import { QRCodeSVG } from "qrcode.react";
@@ -407,6 +417,7 @@ export function Trade({
               review([]);
             }}
           >
+            <SectionIcon name={t} />
             {t}
           </button>
         ))}
@@ -436,7 +447,7 @@ export function Trade({
               className="link"
               onClick={() => go("Inventory")}
             >
-              Manage inventory →
+              Manage inventory <ArrowRight />
             </button>
           </header>
           <div className="pair">
@@ -734,7 +745,7 @@ export function Trade({
             className="link"
             onClick={() => set([...lines, empty()])}
           >
-            + Add item
+            <Plus /> Add item
           </button>
           <div className="pair">
             <label>
@@ -915,7 +926,7 @@ export function Trade({
               </article>
               <div className="tabs">
                 <button className="primary" onClick={() => window.print()}>
-                  Print / PDF
+                  <Printer /> Print / PDF
                 </button>
                 {(
                   {
@@ -945,7 +956,7 @@ export function Trade({
                     target="_blank"
                     rel="noreferrer"
                   >
-                    E-invoice portal ↗
+                    E-invoice portal <ArrowSquareOut />
                   </a>
                   <a
                     className="link"
@@ -953,7 +964,7 @@ export function Trade({
                     target="_blank"
                     rel="noreferrer"
                   >
-                    E-way bill portal ↗
+                    E-way bill portal <ArrowSquareOut />
                   </a>
                   <button
                     onClick={() =>
@@ -972,7 +983,7 @@ export function Trade({
                       )
                     }
                   >
-                    Download review data
+                    <Download /> Download review data
                   </button>
                   <form
                     onSubmit={(e) => {
@@ -1059,7 +1070,7 @@ export function Trade({
                 <Barcode sku={printSKU} />
               </article>
               <button className="primary" onClick={() => window.print()}>
-                Print barcode
+                <BarcodeIcon /> Print barcode
               </button>
             </>
           )}
@@ -1118,7 +1129,7 @@ export function Trade({
             applies to all outstanding invoices printed here.
           </p>
           <button className="primary mt-4" disabled={busy}>
-            Save print settings
+            <FloppyDisk /> Save print settings
           </button>
         </form>
       )}
@@ -1207,7 +1218,7 @@ export function Trade({
             className="primary my-4"
             onClick={() => download("utc-" + day() + ".json", snapshot())}
           >
-            Download backup
+            <Download /> Download backup
           </button>
           {["latest", "previous"].map((k) => (
             <button

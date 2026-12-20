@@ -1,3 +1,10 @@
+import {
+  SectionIcon,
+  ArrowRight,
+  ArrowSquareOut,
+  Download,
+  WhatsappLogo,
+} from "./icons";
 import { useState } from "react";
 import { Row, day, month, money, tax, total } from "../model";
 import { amount, books, inventory, matchCSV, forecast } from "../operations";
@@ -58,7 +65,7 @@ function Grid({ data, title }: { data: TableRow[]; title: string }) {
               setTimeout(() => URL.revokeObjectURL(a.href), 3000);
             }}
           >
-            Export CSV
+            <Download /> Export CSV
           </button>
         )}
       </header>
@@ -255,7 +262,7 @@ export function Operations({
             setTimeout(() => URL.revokeObjectURL(a.href), 3000);
           }}
         >
-          Download private JSON
+          <Download /> Download private JSON
         </button>
       </section>
     );
@@ -269,6 +276,7 @@ export function Operations({
               className={k === page ? "active" : ""}
               onClick={() => go(k)}
             >
+              <SectionIcon name={k} />
               {k}
             </button>
           ))}
@@ -312,6 +320,7 @@ export function Operations({
               onClick={() => go(k)}
               className={page === k ? "active" : ""}
             >
+              <SectionIcon name={k} />
               {k}
             </button>
           ))}
@@ -469,7 +478,7 @@ export function Operations({
                   encodeURIComponent(a.text)
                 }
               >
-                Open WhatsApp draft ↗
+                <WhatsappLogo /> Open WhatsApp draft <ArrowSquareOut />
               </a>
             </div>
           );
@@ -586,7 +595,7 @@ export function Operations({
               : "Publish your first product to start receiving product enquiries."}
         </p>
         <button className="link" onClick={() => go("Portfolio")}>
-          Review portfolio →
+          Review portfolio <ArrowRight />
         </button>
       </section>
       <section className="panel">
@@ -602,7 +611,7 @@ export function Operations({
           <p key={q}>{q}</p>
         ))}
         <button className="link mt-3" onClick={() => go(intake)}>
-          Update business check-in →
+          Update business check-in <ArrowRight />
         </button>
       </section>
       <section className="panel">
@@ -660,7 +669,7 @@ export function Operations({
             target="_blank"
             rel="noreferrer"
           >
-            {s.name} · {s.category} · {s.city} ↗
+            {s.name} · {s.category} · {s.city} <ArrowSquareOut />
           </a>
         ))}
       </section>

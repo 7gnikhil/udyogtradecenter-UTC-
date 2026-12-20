@@ -1,21 +1,25 @@
 "use client";
-import { useState, useEffect } from "react";
 import {
-  Search,
+  ArrowRight,
   ArrowUpRight,
-  Factory,
+  BadgeCheck,
   Boxes,
+  CarFront,
+  Factory,
+  MapPin,
   Package,
   Pill,
-  CarFront,
+  Search,
+  Storefront,
+  WhatsappLogo,
   Wheat,
-  Zap,
   Wrench,
-  ArrowRight,
-  MapPin,
-  BadgeCheck,
   X,
-} from "lucide-react";
+  Zap,
+} from "./icons";
+import { Brand } from "./brand";
+import { useState, useEffect } from "react";
+
 import { industries } from "../industries";
 import { categories, Row, web, blank } from "../model";
 type Listing = {
@@ -99,9 +103,7 @@ export default function Market({
   return (
     <div className="market">
       <header className="mast">
-        <a href="/" className="mark">
-          <strong>UTC</strong> Udyog Trade Center
-        </a>
+        <Brand />
         <div className="grow" />
         <a href="/#how">How UTC works</a>
         <a href="/?dashboard=1">Dashboard</a>
@@ -113,13 +115,16 @@ export default function Market({
         <>
           <div className="hero">
             <div className="wrap">
-              <small>INDIA’S B2B DIRECTORY</small>
+              <small>BUYERS &amp; SUPPLIERS</small>
               <h1>
                 Find the right supplier
                 <br />
                 for your <span>business.</span>
               </h1>
-              <p>Discover manufacturers, products and services across India.</p>
+              <p>
+                Compare Indian suppliers, view their products and request a
+                quote.
+              </p>
               <form
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -212,8 +217,8 @@ export default function Market({
                 >
                   {c.profile.Image && <img src={c.profile.Image} alt="" />}
                   <h2>{c.profile.Name}</h2>
-                  <p>
-                    {c.profile.City} · {c.profile.Category}
+                  <p className="listing-place">
+                    <MapPin /> {c.profile.City} · {c.profile.Category}
                   </p>
                   {badges(c)}
                   {c.featured && "Featured"}
@@ -262,7 +267,7 @@ export default function Market({
                   </a>
                 </article>
                 <article className="panel">
-                  <Factory />
+                  <Storefront />
                   <h3>List your business</h3>
                   <p>
                     Verify your work email and create a free workspace. Add your
@@ -270,8 +275,9 @@ export default function Market({
                     review. Once approved, buyers can find you in the directory.
                   </p>
                   <p>
-                    Your dashboard keeps enquiries, attendance, invoices and
-                    expenses separate from your public listing.
+                    When a buyer requests a quote, open the enquiry in your
+                    private dashboard. Prepare a quotation, record the order and
+                    issue an invoice in the same workspace.
                   </p>
                   <a href="/?dashboard=new">
                     Start a free listing <ArrowRight />
@@ -310,7 +316,7 @@ export default function Market({
                 )
               }
             >
-              WhatsApp supplier
+              <WhatsappLogo /> WhatsApp supplier
             </a>
           )}
           {web.map((k) => {
@@ -407,7 +413,11 @@ export default function Market({
                   <h2>
                     {form === "Enquiries" ? "Send enquiry" : "Apply for a job"}
                   </h2>
-                  <button type="button" onClick={() => F("")}>
+                  <button
+                    aria-label="Close form"
+                    type="button"
+                    onClick={() => F("")}
+                  >
                     <X />
                   </button>
                 </header>
