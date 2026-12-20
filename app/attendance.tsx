@@ -39,7 +39,11 @@ export function Attendance({
       .map((r) => [key(r.data.Employee), r]),
   );
   const roster = staff
-    .filter((r) => !r.data.Joining || r.data.Joining <= date)
+    .filter(
+      (r) =>
+        (!r.data.Joining || r.data.Joining <= date) &&
+        (!r.data.LastDay || date <= r.data.LastDay),
+    )
     .sort((a, b) => a.data.Name.localeCompare(b.data.Name));
   const counts = new Map<string, number>();
   for (const r of roster) {
@@ -93,7 +97,7 @@ export function Attendance({
           Add your first employee
         </button>
       ) : !roster.length ? (
-        <p>No employees had joined by this date.</p>
+        <p>No employees were active on this date.</p>
       ) : (
         <>
           <input

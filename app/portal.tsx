@@ -50,6 +50,8 @@ import {
 import { Intake, intake } from "./intake";
 import { industries } from "../industries";
 import { Welcome, Login } from "./welcome";
+import { Pay } from "./pay";
+import { rateFor } from "../payroll";
 import { Attendance } from "./attendance";
 import { Dashboard } from "./dashboard";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -149,6 +151,7 @@ function suggestLink(name: string) {
     .replace(/^-|-$/g, "");
 }
 export default function Home() {
+  const [former, setFormer] = useState(false);
   const [title, setTitle] = useState("");
   const [customLink, setCustomLink] = useState<string | null>(null);
   const [registrationError, setRegistrationError] = useState("");
@@ -207,7 +210,7 @@ export default function Home() {
     if (r.kind === intake) return go(intake);
     if (["Viewer", "Employee"].includes(role)) return;
     I(r);
-    B("edit");
+    B(r.kind === "Employees" && r.id ? "Employee dashboard" : "edit");
     V(false);
   }
   function add(k: string, data: Row["data"] = {}) {
@@ -483,10 +486,25 @@ export default function Home() {
         ...rows,
       ]);
   }
-  async function save(f: FormData, remove = false, publish = false) {
+  async function save(
+    f: FormData,
+    remove = false,
+    publish = false,
+    changes = d,
+  ) {
     Z(true);
     try {
-      const data = { ...d };
+      const data = { ...changes };
+      if (kind === "Employees") {
+        data.Email = data.Email.trim().toLowerCase();
+        if (
+          list("Employees").some(
+            (r) =>
+              r.id !== item.id && r.data.Email.toLowerCase() === data.Email,
+          )
+        )
+          throw Error("Use a unique email for each employee.");
+      }
       if (["Gallery", "Portfolio"].includes(kind) && !data.Image)
         throw Error("Choose an image first");
       if (publish) data.Status = "Published";
@@ -657,7 +675,9 @@ export default function Home() {
           kind: page,
           data: { Name: x.name, Slug: x.slug },
         }))
-      : list(page),
+      : page === "Employees"
+        ? list(page).filter((r) => !!r.data.LastDay === former)
+        : list(page),
   ).filter((r) => page !== "Attendance" || r.data.Date.startsWith(period));
   function display(r: Row) {
     const a = { ...r.data };
@@ -675,6 +695,13 @@ export default function Home() {
             .reduce((n, p) => n + +p.data.Amount, 0),
       );
     if (a.Amount) a.Amount = money(+a.Amount);
+    if (r.kind === "Employees") {
+      a.Salary = money(rateFor(a, a.LastDay?.slice(0, 7) || month()).salary);
+      delete a.Calendar;
+      delete a.Rates;
+      delete a.BaseSalary;
+      if (!a.LastDay) delete a.LastDay;
+    }
     delete a.Image;
     delete a.File;
     return a;
@@ -1166,6 +1193,30 @@ export default function Home() {
                       add={() => add("Employees")}
                     />
                   )}
+                  {page === "Employees" && (
+                    <>
+                      <div className="tabs">
+                        {["Active employees", "Former employees"].map(
+                          (t, i) => (
+                            <button
+                              key={t}
+                              className={former === !!i ? "active" : ""}
+                              onClick={() => {
+                                setFormer(!!i);
+                                Q("");
+                              }}
+                            >
+                              {t}
+                            </button>
+                          ),
+                        )}
+                      </div>
+                      <p className="mb-3">
+                        Select an employee to review attendance, salary and
+                        employment status.
+                      </p>
+                    </>
+                  )}
                   {sales.includes(page) && (
                     <div className="tabs">
                       {sales.map((k) => (
@@ -1192,27 +1243,63 @@ export default function Home() {
                       </button>
                     </header>
                     {page === "GST filings" && (
-                      <p>
-                        Estimated payable ·{" "}
-                        {money(
-                          Math.max(
-                            0,
-                            rows.reduce(
-                              (n, r) =>
-                                r.data.Date?.startsWith(period)
-                                  ? n +
-                                    (r.kind === "Invoices"
-                                      ? tax(r.data)
-                                      : r.kind === "Expenses" &&
-                                          r.data.Credit === "Yes"
-                                        ? -tax(r.data)
-                                        : 0)
-                                  : n,
+                      <div className="my-4 rounded-xl bg-slate-50 p-4">
+                        <h2>File on the GST portal</h2>
+                        <p>
+                          UTC tracks returns manually. Review outward supplies
+                          for GSTR-1. For GSTR-3B, reconcile credits with
+                          GSTR-2B and settle liabilities. Sign on the official
+                          portal, then record the acknowledgement reference
+                          number (ARN) here.
+                        </p>
+                        <div className="flex flex-wrap gap-4 mt-3">
+                          <a
+                            className="link"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            href="https://services.gst.gov.in/services/login"
+                          >
+                            Open GST portal ↗
+                          </a>
+                          <a
+                            className="link"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            href="https://tutorial.gst.gov.in/userguide/returns/GSTR_1.htm"
+                          >
+                            GSTR-1 guide
+                          </a>
+                          <a
+                            className="link"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            href="https://tutorial.gst.gov.in/userguide/returns/Create_and_Submit_GSTR3B.htm"
+                          >
+                            GSTR-3B guide
+                          </a>
+                        </div>
+                        <p>
+                          Estimated payable ·{" "}
+                          {money(
+                            Math.max(
                               0,
+                              rows.reduce(
+                                (n, r) =>
+                                  r.data.Date?.startsWith(period)
+                                    ? n +
+                                      (r.kind === "Invoices"
+                                        ? tax(r.data)
+                                        : r.kind === "Expenses" &&
+                                            r.data.Credit === "Yes"
+                                          ? -tax(r.data)
+                                          : 0)
+                                    : n,
+                                0,
+                              ),
                             ),
-                          ),
-                        )}
-                      </p>
+                          )}
+                        </p>
+                      </div>
                     )}
                     {page === "GST filings" && (
                       <button
@@ -1324,6 +1411,15 @@ export default function Home() {
                 <X />
               </button>
             </header>
+            {modal === "Employee dashboard" && role === "Head" && (
+              <Pay
+                d={d}
+                rows={list("Attendance")}
+                edit={() => B("edit")}
+                save={(next) => save(new FormData(), false, false, next)}
+                busy={busy}
+              />
+            )}
             {modal === "Quick add" &&
               quick.map((k) => (
                 <button key={k} onClick={() => add(k)}>
@@ -1433,7 +1529,11 @@ export default function Home() {
                   ? pub(item)
                   : fields[kind]
                       .split(" ")
-                      .filter((k) => !(site && k === "Status"))
+                      .filter(
+                        (k) =>
+                          !(site && k === "Status") &&
+                          !(kind === "Employees" && item.id && k === "Salary"),
+                      )
                       .map((k) => {
                         const opts = options(kind, k),
                           change = (v: string) =>
@@ -1442,6 +1542,7 @@ export default function Home() {
                           name: k,
                           value: d[k] || "",
                           required: ![
+                            "ARN",
                             "Details",
                             "Steel",
                             "Cavities",
@@ -1460,6 +1561,14 @@ export default function Home() {
                             "Role",
                           ].includes(k),
                           disabled:
+                            (kind === "Employees" &&
+                              !!item.id &&
+                              k === "Email" &&
+                              list("Attendance").some(
+                                (r) =>
+                                  r.data.Employee.toLowerCase() ===
+                                  d.Email.toLowerCase(),
+                              )) ||
                             (kind === "Team" && !!item.id) ||
                             (!!item.id &&
                               kind === "Invoices" &&
@@ -1645,7 +1754,7 @@ export default function Home() {
                   </>
                 )}
                 <footer>
-                  {item.id && !preview && (
+                  {item.id && kind !== "Employees" && !preview && (
                     <button
                       type="button"
                       className="bad"

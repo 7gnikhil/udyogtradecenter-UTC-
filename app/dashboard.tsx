@@ -56,7 +56,9 @@ export function Dashboard({
         0,
       );
   });
-  const staff = list("Employees").length,
+  const staff = list("Employees").filter(
+      (r) => !r.data.LastDay && r.data.Joining <= day(),
+    ).length,
     att = list("Attendance").filter((r) => r.data.Date === day()),
     present = att.filter((r) => r.data.Status === "Present").length;
   const enq = list("Enquiries").filter((r) =>

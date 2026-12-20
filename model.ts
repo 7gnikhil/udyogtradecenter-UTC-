@@ -22,7 +22,7 @@ export const fields: Record<string, string> = {
   Invoices: "Number Customer Date Due Description HSN Amount GST Supply",
   Payments: "Invoice Date Amount Reference",
   Expenses: "Vendor Category Date Amount GST Credit File",
-  "GST filings": "Return Period Due Status",
+  "GST filings": "Return Period Due Status ARN",
   Team: "Email Role",
   Companies: "Name Slug",
   "Audit log": "Action Target Actor",
