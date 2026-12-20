@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { createClient } from "@supabase/supabase-js";
 import {
   LayoutDashboard,
@@ -50,6 +50,7 @@ import {
 import { Intake, intake } from "./intake";
 import { industries } from "../industries";
 import { Welcome, Login } from "./welcome";
+import { Attendance } from "./attendance";
 import { Dashboard } from "./dashboard";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 // Read only the error code before Supabase consumes the callback fragment.
@@ -175,6 +176,10 @@ export default function Home() {
     kind = item.kind,
     d = item.data;
   const list = (k: string) => rows.filter((r) => r.kind === k);
+  const workspace = useRef(id);
+  useEffect(() => {
+    workspace.current = id;
+  }, [id]);
   const profile = list("Profile")[0]?.data;
   const name = profile?.Name || c.name;
   const can = (k: string) =>
@@ -399,6 +404,63 @@ export default function Home() {
   function persist(next: Row[]) {
     localStorage.setItem(id, JSON.stringify(next));
     R(next);
+  }
+  async function markAttendance(
+    email: string,
+    date: string,
+    status: string,
+    existing?: Row,
+  ) {
+    if (role !== "Head" || (existing && existing.company_id !== id))
+      throw Error("Company head required");
+    const data = {
+      Employee: existing?.data.Employee || email,
+      Date: date,
+      Status: status,
+    };
+    const row = { company_id: id, kind: "Attendance", data };
+    if (db) {
+      const table = db.from("entries");
+      const { data: saved } = await (
+        existing
+          ? table
+              .update({ data })
+              .eq("company_id", id)
+              .eq("kind", "Attendance")
+              .eq("id", existing.id)
+          : table.insert(row)
+      )
+        .select()
+        .single()
+        .throwOnError();
+      R((old) =>
+        workspace.current !== id
+          ? old
+          : [saved, ...old.filter((r) => r.id !== saved.id)],
+      );
+    } else {
+      const now = new Date().toISOString();
+      persist([
+        {
+          ...row,
+          id: existing?.id || crypto.randomUUID(),
+          created_at: existing?.created_at || now,
+        },
+        {
+          ...empty,
+          id: crypto.randomUUID(),
+          company_id: id,
+          kind: "Audit log",
+          data: {
+            Action: "Saved Attendance",
+            Actor: user,
+            Target: email,
+            Time: now,
+          },
+        },
+        ...rows.filter((r) => r.id !== existing?.id),
+      ]);
+    }
   }
   async function saveCheckin(data: Row["data"]) {
     if (role !== "Head") throw Error("Company head required");
@@ -1062,7 +1124,8 @@ export default function Home() {
                   ) : (
                     !checkin &&
                     !["Employee", "Viewer"].includes(role) &&
-                    page !== "Audit log" && (
+                    page !== "Audit log" &&
+                    !(page === "Attendance" && role === "Head") && (
                       <button className="primary" onClick={() => add(page)}>
                         <Plus />
                         {page === "Profile"
@@ -1092,6 +1155,17 @@ export default function Home() {
                 />
               ) : (
                 <>
+                  {page === "Attendance" && role === "Head" && (
+                    <Attendance
+                      key={id}
+                      staff={list("Employees")}
+                      entries={list("Attendance")}
+                      period={period}
+                      setPeriod={M}
+                      mark={markAttendance}
+                      add={() => add("Employees")}
+                    />
+                  )}
                   {sales.includes(page) && (
                     <div className="tabs">
                       {sales.map((k) => (
@@ -1403,7 +1477,9 @@ export default function Home() {
                                     ? "Resume"
                                     : kind === "Expenses"
                                       ? "Receipt"
-                                      : "Drawing"
+                                      : kind === "Employees"
+                                        ? "Certificates & personal documents (optional, one file up to 4 MB)"
+                                        : "Drawing"
                                   : k === "Credit"
                                     ? "Eligible input tax credit"
                                     : k === "Steel"

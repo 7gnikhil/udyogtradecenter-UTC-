@@ -1435,3 +1435,84 @@ nav .mark {
 .link-hint + p[role="alert"] {
   margin-bottom: 12px;
 }
+.roll {
+  margin-bottom: 18px;
+}
+.roll header input {
+  width: auto;
+  max-width: 100%;
+  min-height: 44px;
+}
+.roll-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 18px 0 8px;
+}
+.roll-stats div {
+  padding: 12px;
+  border-radius: 12px;
+  background: #f4f3fb;
+  color: #514775;
+  font-size: 13px;
+}
+.roll-stats div:first-child {
+  color: #087052;
+  background: #e9faf3;
+}
+.roll-stats div:nth-child(2) {
+  color: #ae343e;
+  background: #fff1f2;
+}
+.roll-stats strong {
+  display: block;
+  font-size: 24px;
+}
+.roll-person {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  border-top: 1px solid var(--line);
+  padding: 16px 0;
+  overflow-wrap: anywhere;
+}
+.roll-actions {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  flex-shrink: 0;
+}
+.roll-actions button {
+  justify-content: center;
+  border: 1px solid #dedfea;
+  border-radius: 9px;
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: 13px;
+  gap: 4px;
+}
+.roll-actions button[aria-pressed="true"] {
+  background: #6245ce;
+  color: white;
+  border-color: transparent;
+}
+.roll-actions button:first-child[aria-pressed="true"] {
+  background: #087553;
+}
+.roll-actions button:nth-child(2)[aria-pressed="true"] {
+  background: #bc3848;
+}
+@media (max-width: 1050px) {
+  .roll-person {
+    display: block;
+  }
+  .roll-actions {
+    margin-top: 12px;
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .roll-stats div {
+    font-size: 12px;
+    padding: 9px;
+  }
+}
