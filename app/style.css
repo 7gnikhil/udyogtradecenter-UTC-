@@ -1735,3 +1735,35 @@ nav .mark strong {
     font-size: 13px;
   }
 }
+.google-login {
+  width: 100%;
+  min-height: 50px;
+  border: 1px solid #b8c1cd;
+  border-radius: 9px;
+  justify-content: center;
+  color: #1f1f1f;
+  margin: 22px 0 16px;
+  background: #fff;
+  font-size: 15px;
+  gap: 12px;
+}
+.google-login:hover {
+  background: #f6f9fe;
+  color: #1f1f1f;
+}
+.auth-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #596a80;
+  font-size: 13px;
+}
+.auth-divider:before,
+.auth-divider:after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--line);
+}
+.entrybox .auth-divider + form label {
+  margin-top: 14px;
+}

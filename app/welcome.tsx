@@ -8,6 +8,7 @@ import {
   MailCheck,
   Store,
 } from "./icons";
+import { GoogleSignIn } from "./google-sign-in";
 import { Brand } from "./brand";
 import { useEffect, useRef, useState, ReactNode } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -196,8 +197,8 @@ export function Login({
       {sent ? (
         <>
           <p>
-            Open the secure link sent to <strong>{email}</strong> to continue.
-            Check spam if it hasn’t arrived.
+            Open the secure link sent to <strong>{email}</strong> in the browser
+            where you want to stay signed in. Check spam if it hasn’t arrived.
           </p>
           <details>
             <summary>Received a numeric code instead?</summary>
@@ -242,9 +243,15 @@ export function Login({
         <>
           <p>
             {listing
-              ? "Verify your email, create your workspace, then publish your profile for review. You can add products at any time."
-              : "Enter the email you use for your company workspace. We’ll send you a secure sign-in link."}
+              ? "Sign in with your work account to create a workspace. You can publish your profile for review when it’s ready."
+              : "Use the same email address you used to join your company workspace."}
           </p>
+          <GoogleSignIn
+            client={client}
+            listing={listing}
+            disabled={busy}
+            onError={setError}
+          />
           <form
             onSubmit={(e) => {
               e.preventDefault();

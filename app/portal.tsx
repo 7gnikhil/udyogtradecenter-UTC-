@@ -56,10 +56,16 @@ const callback =
         if (!fragment.has("error") && !fragment.has("error_code")) return "";
         return fragment.get("error_code") === "otp_expired"
           ? "This email link has expired or was already used. Request a fresh link below and open only the newest email."
-          : "We couldn’t verify this sign-in link. Request a new one below.";
+          : "Sign-in wasn’t completed. Try again or request an email link.";
       })();
 const db = url
-  ? createClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!)
+  ? createClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+      },
+    })
   : null;
 const groups = [
   ["", "Dashboard", "Analytics", intake],
@@ -131,6 +137,7 @@ function suggestLink(name: string) {
     .replace(/^-|-$/g, "");
 }
 export default function Home() {
+  const [loadFailed, showRetry] = useState(false);
   const [former, setFormer] = useState(false);
   const [title, setTitle] = useState("");
   const [customLink, setCustomLink] = useState<string | null>(null);
@@ -323,7 +330,15 @@ export default function Home() {
     }
     const {
       data: { user },
+      error: authError,
     } = await db.auth.getUser();
+    if (
+      authError &&
+      (authError.name === "AuthRetryableFetchError" ||
+        authError.status >= 500 ||
+        authError.status === 429)
+    )
+      throw authError;
     if (!user) {
       A(true);
       return;
@@ -416,7 +431,10 @@ export default function Home() {
         "",
         location.pathname + location.search,
       );
-    load().catch(fail);
+    load().catch(() => {
+      showRetry(true);
+      A(true);
+    });
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") B("");
       if ((e.metaKey || e.ctrlKey) && e.key === "k" && !site) {
@@ -428,6 +446,22 @@ export default function Home() {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   }, [site]);
+  useEffect(() => {
+    if (!db || !ready || loadFailed) return;
+    // An email link may open in another tab. Never leave the previous user's data visible.
+    const {
+      data: { subscription },
+    } = db.auth.onAuthStateChange((event, session) => {
+      if (
+        (event === "SIGNED_IN" &&
+          session?.user.email &&
+          session.user.email !== user) ||
+        (event === "SIGNED_OUT" && user)
+      )
+        location.reload();
+    });
+    return () => subscription.unsubscribe();
+  }, [ready, user, loadFailed]);
   function persist(next: Row[]) {
     localStorage.setItem(id, JSON.stringify(next));
     R(next);
@@ -802,6 +836,19 @@ export default function Home() {
       <X />
     </button>
   );
+  if (loadFailed)
+    return (
+      <Welcome>
+        <h2>Couldn’t load your workspace</h2>
+        <p>
+          Check your connection and retry. You don’t need to request another
+          email link.
+        </p>
+        <button className="orange mt-4" onClick={() => location.reload()}>
+          Retry
+        </button>
+      </Welcome>
+    );
   if (
     ready &&
     user &&
@@ -810,6 +857,20 @@ export default function Home() {
     return (
       <Welcome>
         <small>{db ? "EMAIL VERIFIED" : "DEMO WORKSPACE"}</small>
+        {db && (
+          <>
+            <p>Signed in as {user}</p>
+            <button
+              className="link"
+              onClick={async () => {
+                await db.auth.signOut({ scope: "local" });
+                location.replace("/?dashboard=1");
+              }}
+            >
+              Switch account
+            </button>
+          </>
+        )}
         <form
           className="panel"
           onSubmit={async (e) => {
@@ -1512,7 +1573,7 @@ export default function Home() {
                 {db && (
                   <button
                     onClick={async () => {
-                      await db.auth.signOut();
+                      await db.auth.signOut({ scope: "local" });
                       location.reload();
                     }}
                   >

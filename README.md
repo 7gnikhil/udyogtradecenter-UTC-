@@ -40,3 +40,11 @@ On Vercel configure all four environment variables before building. Use the Supa
 Company heads can select a business type or supply their own, save dated answers and track monthly sales less expenses. The choices in industries.ts are practical directory labels, not formal NIC codes. Check-ins use the existing private entries policies and do not appear in the published content allowlist. Quick review arithmetic and next steps use deterministic rules.
 
 Follow-up questions use a small TF-IDF text classifier running on the UTC server. It matches English descriptions against curated industry examples. Only the type, goal and short description are sent to this endpoint. It does not query company records or send prompts to another provider. Owners decide which questions to include. There is no paid inference dependency or generative model.
+
+## Sign in with Google
+
+Use a Google Cloud OAuth Web client dedicated to UTC. Configure the consent screen with the basic email, profile and openid scopes. Set the JavaScript origin to the production HTTPS origin and the redirect URI to the exact callback displayed by Supabase Auth for this project. Enter the client ID and secret in Supabase Auth → Providers → Google. Never commit the secret or place it in a public environment variable. Keep email verification enabled. If the OAuth app is in testing, add authorized testers or complete publication before launch.
+
+Set Supabase Site URL to the production origin and explicitly allow both return paths listed above. The login component checks the public Supabase settings on page load and offers Google only when enabled. Existing members must use the email associated with their company. Supabase persists sessions in the current browser. Email links opened in a different browser or private tab cannot share that storage. Signing out ends this browser session.
+
+For isolated tests use NEXT_PUBLIC_SUPABASE_URL=https://auth-test.supabase.co and NEXT_PUBLIC_SUPABASE_ANON_KEY=testing-only at build and start, run on port 3365 and execute `node auth.e2e.mjs`. Playwright simulates auth and company data. Verify the actual Google consent and callback separately after configuration.
