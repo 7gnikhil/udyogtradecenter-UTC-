@@ -50,6 +50,8 @@ import {
 import { Intake, intake } from "./intake";
 import { industries } from "../industries";
 import { Welcome, Login } from "./welcome";
+import { Operations, modules, tools } from "./operations";
+import { accounts, validateOperation } from "../operations";
 import { Pay } from "./pay";
 import { rateFor } from "../payroll";
 import { Attendance } from "./attendance";
@@ -83,6 +85,7 @@ const groups = [
     "Enquiries",
     "Applications",
   ],
+  ["Operations", ...modules],
   ["Administration", "Team", "Audit log", "Companies"],
 ];
 const icons = [
@@ -102,6 +105,15 @@ const icons = [
   Contact,
   Inbox,
   FileUser,
+  Boxes,
+  History,
+  Building2,
+  FileText,
+  Landmark,
+  Wallet,
+  ChartNoAxesCombined,
+  Bell,
+  Download,
   Settings,
   History,
   Building2,
@@ -240,6 +252,15 @@ export default function Home() {
     });
   }
   function options(k: string, key: string) {
+    if (key === "Direction") return ["In", "Out"];
+    if (key === "Stage") return ["Planned", "In progress", "Completed"];
+    if (key === "Debit" || key === "CreditAccount") return ["", ...accounts];
+    if (
+      (key === "SKU" && k === "Stock movements") ||
+      (["Material", "Product"].includes(key) && k === "Manufacturing")
+    )
+      return ["", ...list("Inventory").map((r) => r.data.SKU)];
+
     if (key === "Status")
       return web.includes(k)
         ? ["Draft", "Published"]
@@ -495,6 +516,10 @@ export default function Home() {
     Z(true);
     try {
       const data = { ...changes };
+      if (modules.includes(kind)) {
+        if (data.SKU) data.SKU = data.SKU.trim();
+        validateOperation(rows, { ...item, data }, remove);
+      }
       if (kind === "Employees") {
         data.Email = data.Email.trim().toLowerCase();
         if (
@@ -697,6 +722,7 @@ export default function Home() {
     if (a.Amount) a.Amount = money(+a.Amount);
     if (r.kind === "Employees") {
       a.Salary = money(rateFor(a, a.LastDay?.slice(0, 7) || month()).salary);
+      delete a.PayInputs;
       delete a.Calendar;
       delete a.Rates;
       delete a.BaseSalary;
@@ -1140,7 +1166,14 @@ export default function Home() {
                   )}
                 </div>
                 <div className="flex gap-3">
-                  {(dash || ["Attendance", "GST filings"].includes(page)) &&
+                  {(dash ||
+                    [
+                      "Attendance",
+                      "GST filings",
+                      "Bank matching",
+                      "Ledger",
+                      "Journal",
+                    ].includes(page)) &&
                     periodPicker}
                   {dash ? (
                     <button className="primary" onClick={() => B("Quick add")}>
@@ -1150,6 +1183,7 @@ export default function Home() {
                     </button>
                   ) : (
                     !checkin &&
+                    !tools.includes(page) &&
                     !["Employee", "Viewer"].includes(role) &&
                     page !== "Audit log" &&
                     !(page === "Attendance" && role === "Head") && (
@@ -1172,6 +1206,16 @@ export default function Home() {
                   rows={list(intake)}
                   save={saveCheckin}
                 />
+              ) : tools.includes(page) && role === "Head" ? (
+                <Operations
+                  key={id + page + period}
+                  rows={rows}
+                  page={page}
+                  company={name}
+                  period={period}
+                  go={go}
+                  slug={c.slug}
+                />
               ) : dash ? (
                 <Dashboard
                   rows={rows}
@@ -1193,6 +1237,18 @@ export default function Home() {
                       add={() => add("Employees")}
                     />
                   )}
+                  {(modules.includes(page) || page === "GST filings") &&
+                    role === "Head" && (
+                      <Operations
+                        key={id + page + period}
+                        rows={rows}
+                        page={page}
+                        company={name}
+                        period={period}
+                        go={go}
+                        slug={c.slug}
+                      />
+                    )}
                   {page === "Employees" && (
                     <>
                       <div className="tabs">
@@ -1413,6 +1469,7 @@ export default function Home() {
             </header>
             {modal === "Employee dashboard" && role === "Head" && (
               <Pay
+                company={name}
                 d={d}
                 rows={list("Attendance")}
                 edit={() => B("edit")}
@@ -1473,7 +1530,13 @@ export default function Home() {
                   value={q}
                   onChange={(e) => Q(e.target.value)}
                 />
-                {["Dashboard", "Analytics", intake, ...Object.keys(fields)]
+                {[
+                  "Dashboard",
+                  "Analytics",
+                  intake,
+                  ...tools,
+                  ...Object.keys(fields),
+                ]
                   .filter(
                     (k) => can(k) && k.toLowerCase().includes(q.toLowerCase()),
                   )
@@ -1542,6 +1605,7 @@ export default function Home() {
                           name: k,
                           value: d[k] || "",
                           required: ![
+                            "Bill",
                             "ARN",
                             "Details",
                             "Steel",
@@ -1577,27 +1641,46 @@ export default function Home() {
                         };
                         return (
                           <label key={k}>
-                            {k === "Amount" && kind !== "Payments"
-                              ? "Taxable amount (₹)"
-                              : k === "GST"
-                                ? "GST rate (%)"
-                                : k === "File"
-                                  ? kind === "Applications"
-                                    ? "Resume"
-                                    : kind === "Expenses"
-                                      ? "Receipt"
-                                      : kind === "Employees"
-                                        ? "Certificates & personal documents (optional, one file up to 4 MB)"
-                                        : "Drawing"
-                                  : k === "Credit"
-                                    ? "Eligible input tax credit"
-                                    : k === "Steel"
-                                      ? "Steel grade"
-                                      : k === "Employee"
-                                        ? "Employee email"
-                                        : k === "Image" && kind === "Profile"
-                                          ? "Logo"
-                                          : k}
+                            {k === "Bill"
+                              ? "Supplier bill number"
+                              : k === "Cost"
+                                ? "Unit cost (₹)"
+                                : k === "CreditAccount"
+                                  ? "Credit account"
+                                  : k === "Opening"
+                                    ? "Opening quantity"
+                                    : k === "Reorder"
+                                      ? "Reorder level"
+                                      : k === "Material" &&
+                                          kind === "Manufacturing"
+                                        ? "Input SKU"
+                                        : k === "Product"
+                                          ? "Output SKU"
+                                          : k === "Amount" && kind === "Journal"
+                                            ? "Amount (₹)"
+                                            : k === "Amount" &&
+                                                kind !== "Payments"
+                                              ? "Taxable amount (₹)"
+                                              : k === "GST"
+                                                ? "GST rate (%)"
+                                                : k === "File"
+                                                  ? kind === "Applications"
+                                                    ? "Resume"
+                                                    : kind === "Expenses"
+                                                      ? "Receipt"
+                                                      : kind === "Employees"
+                                                        ? "Certificates & personal documents (optional, one file up to 4 MB)"
+                                                        : "Drawing"
+                                                  : k === "Credit"
+                                                    ? "Eligible input tax credit"
+                                                    : k === "Steel"
+                                                      ? "Steel grade"
+                                                      : k === "Employee"
+                                                        ? "Employee email"
+                                                        : k === "Image" &&
+                                                            kind === "Profile"
+                                                          ? "Logo"
+                                                          : k}
                             {k === "Image" ? (
                               <div
                                 className="drop"
@@ -1686,6 +1769,12 @@ export default function Home() {
                                             "Amount",
                                             "Salary",
                                             "Cavities",
+                                            "Cost",
+                                            "Reorder",
+                                            "Opening",
+                                            "Consumed",
+                                            "Produced",
+                                            "Quantity",
                                           ].includes(k)
                                         ? "number"
                                         : ["Employee", "Email"].includes(k)

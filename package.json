@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "node isolation.mjs && node intake.test.mjs && node payroll.test.mjs",
+    "test": "node isolation.mjs && node intake.test.mjs && node payroll.test.mjs && node operations.test.mjs",
     "build": "next build --webpack",
     "dev": "next dev",
     "start": "next start"

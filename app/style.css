@@ -1516,3 +1516,25 @@ nav .mark {
     padding: 9px;
   }
 }
+.payslip {
+  display: block;
+  background: #f8f8fc;
+  padding: 16px;
+  border-radius: 12px;
+}
+.payslip header {
+  margin: 8px 0;
+  font-size: 13px;
+}
+@media print {
+  .dialog:has(.payslip) > :not(form) {
+    display: none !important;
+  }
+  .dialog:has(.payslip) {
+    max-width: none;
+    width: 100%;
+  }
+  .payslip {
+    background: white;
+  }
+}

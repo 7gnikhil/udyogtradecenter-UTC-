@@ -41,3 +41,15 @@ assert.deepEqual(
   [26000, 30000, 29000],
 );
 console.log("Payroll checks passed");
+import { payslip } from "./payroll.ts";
+assert.equal(
+  payslip(22000, {
+    "PF wages": "15000",
+    "PF rate": "12",
+    "ESI wages": "20001",
+    "ESI rate": "0.75",
+    TDS: "300",
+    Allowance: "500",
+  }).takeHome,
+  20249,
+);

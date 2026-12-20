@@ -1,18 +1,20 @@
 import { useState } from "react";
 import { day, month, money, Row } from "../model";
-import { rateFor, historyFor, schedule, estimate } from "../payroll";
+import { payslip, rateFor, historyFor, schedule, estimate } from "../payroll";
 
 export function Pay({
   d,
   rows,
   edit,
   save,
+  company,
   busy,
 }: {
   d: Row["data"];
   rows: Row[];
   edit: () => void;
   save: (v: Row["data"]) => void;
+  company: string;
   busy: boolean;
 }) {
   const [period, set] = useState(month());
@@ -43,7 +45,7 @@ export function Pay({
           }}
         />
       </label>
-      <PayMonth key={period} {...{ d, rows, period, save, busy }} />
+      <PayMonth key={period} {...{ d, rows, period, save, company, busy }} />
     </>
   );
 }
@@ -52,12 +54,14 @@ function PayMonth({
   rows,
   period,
   save,
+  company,
   busy,
 }: {
   d: Row["data"];
   rows: Row[];
   period: string;
   save: (v: Row["data"]) => void;
+  company: string;
   busy: boolean;
 }) {
   const rate = rateFor(d, period);
@@ -74,6 +78,13 @@ function PayMonth({
     deduction,
   );
   const history = historyFor(d);
+  const saved = JSON.parse(d.PayInputs || "{}");
+  const [inputs, adjust] = useState<Record<string, string>>(
+    saved[period] || {},
+  );
+  const slip = payslip(stats.net, inputs);
+  const invalid = slip.takeHome < 0;
+
   const first = new Date(period + "-01");
   const length = new Date(
     Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0),
@@ -96,6 +107,7 @@ function PayMonth({
         const next = {
           ...d,
           LastDay: last,
+          PayInputs: JSON.stringify({ ...saved, [period]: inputs }),
           BaseSalary: d.BaseSalary ?? d.Salary,
           Rates: JSON.stringify(history),
           Calendar: JSON.stringify({
@@ -203,10 +215,80 @@ function PayMonth({
           </p>
         )}
         <p>
-          Prorated for joining and leaving dates. Excludes taxes, PF and other
-          adjustments.
+          Prorated for joining and leaving dates, before payroll adjustments.
         </p>
       </div>
+      <details className="mb-4">
+        <summary>Payroll adjustments · {period}</summary>
+        <p>
+          Enter CA-confirmed employee contribution wages and rates. Enter TDS as
+          the monthly withholding amount. Blank fields count as zero.
+          Eligibility and employer contributions require separate review.
+        </p>
+        <div className="grid grid-cols-2 gap-x-3">
+          {[
+            "PF wages",
+            "PF rate",
+            "ESI wages",
+            "ESI rate",
+            "TDS",
+            "Allowance",
+            "Other deductions",
+          ].map((k) => (
+            <label key={k}>
+              {k} {k.endsWith("rate") ? "(%)" : "(₹)"}
+              <input
+                type="number"
+                min="0"
+                max={k.endsWith("rate") ? 100 : undefined}
+                step=".01"
+                value={inputs[k] || ""}
+                onChange={(e) => adjust({ ...inputs, [k]: e.target.value })}
+              />
+            </label>
+          ))}
+        </div>
+      </details>
+      <section className="invoice payslip mb-4">
+        <h2>{company} · Payslip</h2>
+        <p>
+          {d.Name} · {d.Department} · {period}
+        </p>
+        <p>
+          {stats.eligible} scheduled · {stats.present} present · {stats.absent}{" "}
+          absent · {stats.leave} leave · {stats.half} half-days
+        </p>
+        {[
+          ["Base", stats.gross],
+          ["Absence deduction", stats.loss],
+          ["Allowance", slip.bonus],
+          ["Employee PF", slip.pf],
+          ["Employee ESI", slip.esi],
+          ["TDS", slip.tds],
+          ["Other deductions", slip.extra],
+          ["Take-home pay", slip.takeHome],
+        ].map(([k, v]) => (
+          <header key={k}>
+            {k}
+            <b>{money(+v)}</b>
+          </header>
+        ))}
+        <p>
+          {stats.missing ? "Draft · " + stats.missing + " days unmarked. " : ""}
+          Calculated from the current inputs. Save changes to retain them.
+        </p>
+        {invalid && (
+          <p role="alert">Deductions exceed pay. Review adjustments.</p>
+        )}
+      </section>
+      <button
+        type="button"
+        className="link mb-4"
+        disabled={invalid || !days.length}
+        onClick={() => window.print()}
+      >
+        Print payslip / Save PDF
+      </button>
       <details open={!!last}>
         <summary className="cursor-pointer">Employment status</summary>
         <label>
@@ -242,7 +324,7 @@ function PayMonth({
           );
         })}
       <footer>
-        <button disabled={busy || !days.length} className="primary">
+        <button disabled={busy || invalid || !days.length} className="primary">
           {busy ? "Saving…" : "Save changes"}
         </button>
       </footer>

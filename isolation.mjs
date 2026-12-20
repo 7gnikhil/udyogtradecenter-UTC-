@@ -71,4 +71,18 @@ if (
 )
   throw Error("Self approval");
 console.log("Viewer, accountant and approval tests passed");
+await db.exec(
+  "reset role;insert into entries(company_id,kind,data) select company_id,k,'{}' from companies cross join (values ('Inventory'),('Manufacturing'),('Journal'),('Stock movements'),('Employees')) kinds(k)",
+);
+for (const role of ["Head", "Editor", "Accountant", "Viewer", "Employee"]) {
+  await db.exec(
+    "reset role; update members set role='" + role + "';set role authenticated",
+  );
+  const visible = await db.query(
+    "select * from entries where kind in ('Inventory','Manufacturing','Journal','Stock movements','Employees')",
+  );
+  if (visible.rows.length !== (role === "Head" ? 5 : 0))
+    throw Error("Private operations access " + role);
+}
+console.log("Operations access checks passed");
 await db.close();

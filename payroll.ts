@@ -64,3 +64,15 @@ export function estimate(
     missing: eligible.length - present - absent - leave - half,
   };
 }
+
+export function payslip(net: number, inputs: Record<string, string>) {
+  const value = (k: string) => Number(inputs[k] || 0);
+  const pf = Math.round((value("PF wages") * value("PF rate")) / 100);
+  const esi = Math.ceil((value("ESI wages") * value("ESI rate")) / 100);
+  const tds = value("TDS");
+  const extra = value("Other deductions");
+  const bonus = value("Allowance");
+  const takeHome =
+    Math.round((net + bonus - pf - esi - tds - extra) * 100) / 100;
+  return { pf, esi, tds, extra, bonus, takeHome };
+}
