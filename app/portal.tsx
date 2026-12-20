@@ -134,7 +134,26 @@ async function api(f: FormData) {
 function local(key: string, fallback: any) {
   return JSON.parse(localStorage.getItem(key) || "null") ?? fallback;
 }
+const linkHelp =
+  "Use lowercase English letters, numbers and hyphens. Add your street address later in Profile.";
+const validLink = (s: string) =>
+  /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s) && s.length <= 80;
+function suggestLink(name: string) {
+  return name
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .slice(0, 80)
+    .replace(/^-|-$/g, "");
+}
 export default function Home() {
+  const [title, setTitle] = useState("");
+  const [customLink, setCustomLink] = useState<string | null>(null);
+  const [registrationError, setRegistrationError] = useState("");
+  const suggested = suggestLink(title);
+  const link = customLink ?? suggested;
+
   const [companies, C] = useState<(typeof blank)[]>([]),
     [c, choose] = useState(blank),
     [rows, R] = useState<Row[]>([]),
@@ -441,6 +460,7 @@ export default function Home() {
         f.set("kind", kind);
         message = (await api(f)).message;
       } else if (kind === "Companies") {
+        if (!validLink(data.Slug)) throw Error(linkHelp);
         let co = {
           ...blank,
           company_id: crypto.randomUUID(),
@@ -667,7 +687,15 @@ export default function Home() {
             e.preventDefault();
             const f = new FormData(e.currentTarget),
               name = String(f.get("title")).trim(),
-              slug = String(f.get("slug"));
+              slug = String(f.get("slug")).trim().toLowerCase();
+            if (busy) return;
+            if (name.length < 2)
+              return setRegistrationError(
+                "Enter at least two characters for your company name.",
+              );
+            if (!validLink(slug)) return setRegistrationError(linkHelp);
+            Z(true);
+            setRegistrationError("");
             try {
               if (db) {
                 localStorage.active = (
@@ -677,7 +705,7 @@ export default function Home() {
                 ).data;
               } else {
                 if (companies.some((x) => x.slug === slug))
-                  throw Error("Address taken");
+                  throw Object.assign(new Error(), { code: "23505" });
                 const company_id = crypto.randomUUID();
                 localStorage.companies = JSON.stringify([
                   ...companies,
@@ -687,7 +715,16 @@ export default function Home() {
               }
               location.href = "/?dashboard=1";
             } catch (err) {
-              fail(err);
+              Z(false);
+              const code =
+                err && typeof err === "object" && "code" in err ? err.code : "";
+              setRegistrationError(
+                code === "23505"
+                  ? "That storefront link is taken. Try adding your city or a number."
+                  : code === "23514"
+                    ? linkHelp
+                    : "We couldn't create the workspace. Check your connection and try again.",
+              );
             }
           }}
         >
@@ -699,18 +736,63 @@ export default function Home() {
           </p>
           <label>
             Company name
-            <input required minLength={2} name="title" />
-          </label>
-          <label>
-            Storefront address
             <input
-              name="slug"
               required
-              placeholder="your-company"
-              pattern="[a-z0-9-]+"
+              minLength={2}
+              maxLength={120}
+              name="title"
+              autoComplete="organization"
+              value={title}
+              onChange={(e) => {
+                setTitle(e.target.value);
+                setRegistrationError("");
+              }}
             />
           </label>
-          <button className="orange">Create workspace</button>
+          <label>
+            Storefront link
+            <input
+              name="slug"
+              value={link}
+              maxLength={80}
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="your-company"
+              aria-describedby="link-hint"
+              onChange={(e) => {
+                setCustomLink(e.target.value.toLowerCase());
+                setRegistrationError("");
+              }}
+            />
+          </label>
+          <div id="link-hint" className="link-hint">
+            {validLink(link) ? (
+              <div>
+                {location.host}/?site=<strong>{link}</strong>
+              </div>
+            ) : null}
+            {registrationError === linkHelp
+              ? null
+              : link && !validLink(link)
+                ? linkHelp
+                : "We suggest a web link from your company name. Enter your street address later in Profile."}
+            {customLink !== null && suggested && link !== suggested && (
+              <button
+                type="button"
+                onClick={() => {
+                  setCustomLink(null);
+                  setRegistrationError("");
+                }}
+              >
+                Use {suggested}
+              </button>
+            )}
+          </div>
+          {registrationError && <p role="alert">{registrationError}</p>}
+          <button className="orange" disabled={busy}>
+            {busy ? "Creating workspace…" : "Create workspace"}
+          </button>
         </form>
         {notice}
       </Welcome>
@@ -1428,7 +1510,9 @@ export default function Home() {
                                 min="0"
                                 step=".01"
                                 pattern={
-                                  k === "Slug" ? "[a-z0-9-]+" : undefined
+                                  k === "Slug"
+                                    ? "[a-z0-9]+(?:-[a-z0-9]+)*"
+                                    : undefined
                                 }
                               />
                             )}
