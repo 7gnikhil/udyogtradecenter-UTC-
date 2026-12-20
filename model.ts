@@ -65,3 +65,17 @@ export const blank = {
   gst_checked: "",
   udyam_checked: "",
 };
+export function gstSummary(rows: Row[], period: string) {
+  let output = 0,
+    input = 0;
+  for (const { kind, data: d } of rows) {
+    if (!d.Date?.startsWith(period)) continue;
+    if (kind === "Invoices") output += tax(d);
+    if (["Sales return", "Credit note"].includes(kind)) output -= tax(d);
+    if (d.Credit === "Yes") {
+      if (["Expenses", "Purchase bill"].includes(kind)) input += tax(d);
+      if (["Purchase return", "Debit note"].includes(kind)) input -= tax(d);
+    }
+  }
+  return { input, output, payable: Math.max(0, output - input) };
+}

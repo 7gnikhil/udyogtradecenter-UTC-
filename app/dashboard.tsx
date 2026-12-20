@@ -9,7 +9,16 @@ import {
   ChevronDown,
   ArrowRight,
 } from "lucide-react";
-import { Row, month, day, money, statuses, tax, total } from "../model";
+import {
+  gstSummary,
+  Row,
+  month,
+  day,
+  money,
+  statuses,
+  tax,
+  total,
+} from "../model";
 const colors = ["#7054ed", "#35bda6", "#f7aa41", "#f2778d"];
 export function Dashboard({
   rows,
@@ -26,11 +35,20 @@ export function Dashboard({
 }) {
   const [range, set] = useState(12);
   const list = (kind: string) => rows.filter((r) => r.kind === kind);
-  const sum = (kind: string, m: string, fn = (d: Row["data"]) => +d.Amount) =>
+  const rawSum = (
+    kind: string,
+    m: string,
+    fn = (d: Row["data"]) => +d.Amount,
+  ) =>
     list(kind).reduce(
       (n, { data: d }) => n + (d.Date?.startsWith(m) ? fn(d) : 0),
       0,
     );
+  const sum = (kind: string, m: string, fn?: (d: Row["data"]) => number) =>
+    rawSum(kind, m, fn) -
+    (kind === "Invoices"
+      ? rawSum("Sales return", m, fn) + rawSum("Credit note", m, fn)
+      : 0);
   const series = (k: string) =>
     Array.from({ length: 12 }, (_, i) => sum(k, month(i - 11, period)));
   const sales = series("Invoices"),
@@ -45,6 +63,14 @@ export function Dashboard({
           Math.max(
             0,
             total(r.data) -
+              rows
+                .filter(
+                  (x) =>
+                    ["Sales return", "Credit note"].includes(x.kind) &&
+                    x.data.Reference === r.data.Number &&
+                    x.data.Date.slice(0, 7) <= end,
+                )
+                .reduce((n, x) => n + total(x.data), 0) -
               list("Payments")
                 .filter(
                   (p) =>
@@ -344,28 +370,13 @@ export function Dashboard({
           </header>
           <p>Estimated GST payable</p>
           <strong className="big">
-            {money(
-              Math.max(
-                0,
-                sum("Invoices", period, tax) -
-                  sum("Expenses", period, (d) =>
-                    d.Credit === "Yes" ? tax(d) : 0,
-                  ),
-              ),
-            )}
+            {money(gstSummary(rows, period).payable)}
           </strong>
           <header>
-            Output tax <em>{money(sum("Invoices", period, tax))}</em>
+            Output tax <em>{money(gstSummary(rows, period).output)}</em>
           </header>
           <header>
-            Input credit{" "}
-            <em>
-              {money(
-                sum("Expenses", period, (d) =>
-                  d.Credit === "Yes" ? tax(d) : 0,
-                ),
-              )}
-            </em>
+            Input credit <em>{money(gstSummary(rows, period).input)}</em>
           </header>
           <hr />
           <header>

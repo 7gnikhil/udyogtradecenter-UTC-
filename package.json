@@ -4,6 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "test:billing": "node billing.e2e.mjs",
     "test": "node isolation.mjs && node intake.test.mjs && node payroll.test.mjs && node operations.test.mjs",
     "build": "next build --webpack",
     "dev": "next dev",
@@ -18,14 +19,17 @@
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
+    "jsbarcode": "^3.12.3",
     "lucide-react": "^1.94.0",
     "next": "^16.5.3",
+    "qrcode.react": "^4.2.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwindcss": "^4.3.5",
     "typescript": "^5.9.3"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.6.3"
+    "@electric-sql/pglite": "^0.6.3",
+    "playwright": "^1.66.1"
   }
 }

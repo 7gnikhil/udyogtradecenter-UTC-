@@ -1538,3 +1538,119 @@ nav .mark {
     background: white;
   }
 }
+.trade {
+  display: grid;
+  gap: 15px;
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.trade .pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+}
+.trade label {
+  display: block;
+  font-size: 13px;
+  font-weight: 550;
+  margin: 10px 0;
+}
+.trade input,
+.trade select,
+.trade textarea {
+  margin: 6px 0;
+  min-height: 42px;
+  background: white;
+}
+.trade input[type="checkbox"] {
+  display: inline-block;
+  width: 17px;
+  min-height: 16px;
+  vertical-align: middle;
+}
+.trade header {
+  margin: 12px 0;
+}
+.trade-message {
+  background: #eeebff;
+  color: #4628a8;
+  padding: 14px;
+  border-radius: 10px;
+  position: sticky;
+  top: 8px;
+  z-index: 3;
+}
+.trade-list {
+  max-height: 260px;
+  overflow: auto;
+}
+.trade-list button {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+  padding: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.trade-list small {
+  display: block;
+  font-weight: 400;
+  margin-top: 5px;
+}
+.trade-line,
+.trade-row {
+  background: #f7f8fc;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 16px;
+  min-width: 0;
+  margin: 16px 0;
+}
+.trade-line header {
+  margin: 0;
+}
+.trade-print {
+  padding: 18px 0;
+  max-width: 750px;
+  margin: auto;
+}
+.trade-print header {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 10px;
+}
+.trade-print.Compact header {
+  margin: 5px 0;
+  padding-bottom: 3px;
+}
+.trade-print.Receipt {
+  max-width: 290px;
+  font: 12px monospace;
+}
+.trade summary {
+  cursor: pointer;
+  margin: 18px 0;
+}
+@media (max-width: 520px) {
+  .trade .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .trade label {
+    margin: 5px 0;
+  }
+}
+@media print {
+  body:has(.trade-print) main,
+  body:has(.trade-print) main *:has(.trade-print) {
+    display: block !important;
+    margin: 0 !important;
+    width: 100%;
+    max-width: none;
+    padding: 0;
+    border: none;
+    box-shadow: none;
+  }
+  body:has(.trade-print)
+    main
+    *:not(:has(.trade-print), .trade-print, .trade-print *) {
+    display: none !important;
+  }
+}

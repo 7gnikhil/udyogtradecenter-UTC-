@@ -190,6 +190,13 @@ export function Operations({
       Customer: d.Customer,
       balance: amount(
         total(d) -
+          rows
+            .filter(
+              (x) =>
+                ["Sales return", "Credit note"].includes(x.kind) &&
+                x.data.Reference === d.Number,
+            )
+            .reduce((n, x) => n + total(x.data), 0) -
           list("Payments").reduce(
             (sum, p) =>
               sum + (p.data.Invoice === d.Number ? +p.data.Amount : 0),

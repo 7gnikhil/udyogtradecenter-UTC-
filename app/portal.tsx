@@ -44,6 +44,7 @@ import {
   money,
   tax,
   total,
+  gstSummary,
   statuses,
   web,
 } from "../model";
@@ -52,6 +53,8 @@ import { industries } from "../industries";
 import { Welcome, Login } from "./welcome";
 import { Operations, modules, tools } from "./operations";
 import { accounts, validateOperation } from "../operations";
+import { Trade, trade } from "./trade";
+import { docs, inventory, lots } from "../operations";
 import { Pay } from "./pay";
 import { rateFor } from "../payroll";
 import { Attendance } from "./attendance";
@@ -73,7 +76,15 @@ const db = url
   : null;
 const groups = [
   ["", "Dashboard", "Analytics", intake],
-  ["Company", "Employees", "Attendance", "Sales", "Expenses", "GST filings"],
+  [
+    "Company",
+    trade,
+    "Employees",
+    "Attendance",
+    "Sales",
+    "Expenses",
+    "GST filings",
+  ],
   [
     "Website",
     "Profile",
@@ -92,6 +103,7 @@ const icons = [
   LayoutDashboard,
   ChartNoAxesCombined,
   FileText,
+  ShoppingBag,
   Users,
   CalendarCheck,
   ShoppingBag,
@@ -218,7 +230,42 @@ export default function Home() {
     O(false);
     window.scrollTo(0, 0);
   }
+  async function commitTrade(batch: Row[]) {
+    if (
+      role !== "Head" ||
+      !batch.length ||
+      batch.some((x) => x.company_id !== id)
+    )
+      throw Error("Invalid workspace.");
+    const merged = [...batch, ...rows];
+    const items = inventory(merged);
+    if (
+      new Set(items.map((i) => i.SKU.toLowerCase())).size !== items.length ||
+      lots(merged).some((x) => x.qty < 0)
+    )
+      throw Error("Duplicate SKU or insufficient stock.");
+    const numbers = merged
+      .filter((r) => docs.includes(r.kind))
+      .map((r) => JSON.stringify([r.kind, r.data.Number]));
+    if (new Set(numbers).size !== numbers.length)
+      throw Error("Duplicate document number.");
+    if (db) {
+      await db.from("entries").insert(batch).throwOnError();
+      if (workspace.current === id) R((old) => [...batch, ...old]);
+    } else persist(merged);
+  }
   function edit(r: Row) {
+    if (
+      role === "Head" &&
+      ((r.kind === "Invoices" && r.data.Lines) ||
+        docs.slice(1).includes(r.kind) ||
+        ["Print settings", "Government receipt"].includes(r.kind))
+    ) {
+      I(r);
+      go(trade);
+      return;
+    }
+
     if (r.kind === intake) return go(intake);
     if (["Viewer", "Employee"].includes(role)) return;
     I(r);
@@ -516,6 +563,9 @@ export default function Home() {
     Z(true);
     try {
       const data = { ...changes };
+      if (kind === "Invoices" && data.Lines)
+        throw Error("Use Billing & stock for counter invoices.");
+
       if (modules.includes(kind)) {
         if (data.SKU) data.SKU = data.SKU.trim();
         validateOperation(rows, { ...item, data }, remove);
@@ -715,6 +765,13 @@ export default function Home() {
     if (r.kind === "Invoices")
       a.Outstanding = money(
         total(a) -
+          rows
+            .filter(
+              (r) =>
+                ["Sales return", "Credit note"].includes(r.kind) &&
+                r.data.Reference === a.Number,
+            )
+            .reduce((n, r) => n + total(r.data), 0) -
           list("Payments")
             .filter((p) => p.data.Invoice === a.Number)
             .reduce((n, p) => n + +p.data.Amount, 0),
@@ -728,6 +785,7 @@ export default function Home() {
       delete a.BaseSalary;
       if (!a.LastDay) delete a.LastDay;
     }
+    delete a.Lines;
     delete a.Image;
     delete a.File;
     return a;
@@ -1183,6 +1241,7 @@ export default function Home() {
                     </button>
                   ) : (
                     !checkin &&
+                    page !== trade &&
                     !tools.includes(page) &&
                     !["Employee", "Viewer"].includes(role) &&
                     page !== "Audit log" &&
@@ -1205,6 +1264,21 @@ export default function Home() {
                   category={profile?.Category || ""}
                   rows={list(intake)}
                   save={saveCheckin}
+                />
+              ) : page === trade && role === "Head" ? (
+                <Trade
+                  key={id}
+                  initial={
+                    item.company_id === id && docs.includes(item.kind)
+                      ? item
+                      : undefined
+                  }
+                  rows={rows}
+                  user={user}
+                  id={id}
+                  company={name}
+                  go={go}
+                  commit={commitTrade}
                 />
               ) : tools.includes(page) && role === "Head" ? (
                 <Operations
@@ -1336,24 +1410,7 @@ export default function Home() {
                         </div>
                         <p>
                           Estimated payable ·{" "}
-                          {money(
-                            Math.max(
-                              0,
-                              rows.reduce(
-                                (n, r) =>
-                                  r.data.Date?.startsWith(period)
-                                    ? n +
-                                      (r.kind === "Invoices"
-                                        ? tax(r.data)
-                                        : r.kind === "Expenses" &&
-                                            r.data.Credit === "Yes"
-                                          ? -tax(r.data)
-                                          : 0)
-                                    : n,
-                                0,
-                              ),
-                            ),
-                          )}
+                          {money(gstSummary(rows, period).payable)}
                         </p>
                       </div>
                     )}
@@ -1365,7 +1422,15 @@ export default function Home() {
                             rows
                               .filter(
                                 (r) =>
-                                  ["Invoices", "Expenses"].includes(r.kind) &&
+                                  [
+                                    "Invoices",
+                                    "Expenses",
+                                    "Sales return",
+                                    "Credit note",
+                                    "Purchase bill",
+                                    "Purchase return",
+                                    "Debit note",
+                                  ].includes(r.kind) &&
                                   r.data.Date.startsWith(period),
                               )
                               .map((r) => ({
